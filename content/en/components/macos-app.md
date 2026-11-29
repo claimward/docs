@@ -7,7 +7,7 @@ tags: [macos, app, helper, go-widgets]
 ---
 
 [`claimward-vpn-app-osx`](https://github.com/claimward/claimward-vpn-app-osx)
-**v0.11.0** is a native app written in Go: one window and a menu-bar status
+**v0.12.0** is a native app written in Go: one window and a menu-bar status
 item, drawn by [go-widgets](https://github.com/go-widgets), with the system's
 own `NSTextField` and `NSPopUpButton` for the inputs. There is no webview, no
 local web server and no JavaScript (before v0.7.0 the window was a Svelte page
@@ -34,7 +34,8 @@ server URL) is the system's text field, with its input method and spell
 checking; the provider and tenant choices are pop-up buttons. The
 [helper]({{< relref "/components/helper.md" >}}) enrolls with the server and
 owns the tunnel. Closing the window hides it: the app keeps running in the
-status item and quits through its **Quit** item.
+status item and quits through its **Quit** item. Clicking the app's Dock icon
+shows the hidden window again.
 
 The window opens at 800 x 480 points (the size of WireGuard's macOS manager).
 The **Servers** sidebar on the left lists the servers, each with its logo (a
@@ -68,7 +69,10 @@ whether it is exclusive; the person confirms before the server is added, and a
 server that does not answer as a Claimward server is told in plain words. The
 gear (or **Edit**) opens the same window on the selected server, prefilled, and
 can change its identity provider; it is disabled, with the reason in its
-accessible label, while no server is selected.
+accessible label, while no server is selected. This **Server** window opens as
+tall as the card it shows and follows the card, so there is no empty band under
+the buttons; a banner with the Claimward mark titles it "Add a server", or
+"Edit server" when editing.
 
 **Connect** on a server the helper has not approved asks macOS for an
 administrator's authorization, naming the server's host, then approves the

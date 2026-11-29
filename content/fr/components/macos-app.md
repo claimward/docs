@@ -7,7 +7,7 @@ tags: [macos, application, helper, go-widgets]
 ---
 
 [`claimward-vpn-app-osx`](https://github.com/claimward/claimward-vpn-app-osx)
-**v0.11.0** est une application native écrite en Go : une fenêtre et une icône de la
+**v0.12.0** est une application native écrite en Go : une fenêtre et une icône de la
 barre des menus, dessinées par [go-widgets](https://github.com/go-widgets), avec les
 `NSTextField` et `NSPopUpButton` du système pour les saisies. Il n'y a ni webview, ni
 serveur web local, ni JavaScript (avant v0.7.0, la fenêtre était une page Svelte dans
@@ -35,7 +35,8 @@ L'application est un seul processus non privilégié qui détient tout l'état. 
 de saisie et sa correction orthographique ; les choix du fournisseur et du locataire sont
 des menus locaux. Le [helper]({{< relref "/components/helper.md" >}}) s'enrôle auprès du
 serveur et détient le tunnel. Fermer la fenêtre la masque : l'application continue de
-tourner dans l'icône de la barre des menus et se quitte par son élément **Quit**.
+tourner dans l'icône de la barre des menus et se quitte par son élément **Quit**. Cliquer sur l'icône de l'application dans le
+Dock réaffiche la fenêtre masquée.
 
 La fenêtre s'ouvre à 800 x 480 points (la taille du gestionnaire macOS de WireGuard).
 La barre latérale **Servers** à gauche liste les serveurs, chacun avec son logo (une
@@ -69,7 +70,10 @@ fournisseurs et de son caractère exclusif ; la personne confirme avant l'ajout 
 et un serveur qui ne répond pas comme un serveur Claimward en est informé en termes
 simples. L'engrenage (ou **Edit**) ouvre la même fenêtre sur le serveur sélectionné,
 préremplie, et peut changer son fournisseur d'identité ; il est désactivé, avec la raison
-dans son libellé d'accessibilité, tant qu'aucun serveur n'est sélectionné.
+dans son libellé d'accessibilité, tant qu'aucun serveur n'est sélectionné. Cette
+fenêtre **Server** s'ouvre aussi haute que la carte qu'elle montre et la suit, sans
+bande vide sous les boutons ; un bandeau avec la marque Claimward la titre
+« Add a server », ou « Edit server » en modification.
 
 **Connect** sur un serveur que le helper n'a pas approuvé demande à macOS l'autorisation
 d'un administrateur, en nommant l'hôte du serveur, puis approuve le serveur et se connecte

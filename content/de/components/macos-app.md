@@ -7,7 +7,7 @@ tags: [macos, app, helper, go-widgets]
 ---
 
 [`claimward-vpn-app-osx`](https://github.com/claimward/claimward-vpn-app-osx)
-**v0.11.0** ist eine native, in Go geschriebene App: ein Fenster und ein Menüleisten-Symbol,
+**v0.12.0** ist eine native, in Go geschriebene App: ein Fenster und ein Menüleisten-Symbol,
 mit [go-widgets](https://github.com/go-widgets) gezeichnet, mit den `NSTextField` und
 `NSPopUpButton` des Systems für die Eingaben. Es gibt keine Webview, keinen lokalen
 Webserver und kein JavaScript (vor v0.7.0 war das Fenster eine Svelte-Seite in einer
@@ -34,7 +34,8 @@ Die Eingabe (die Server-URL) ist das Textfeld des Systems, mit seiner
 Eingabemethode und Rechtschreibprüfung; die Wahl von Anbieter und Mandant sind
 Popup-Menüs. Der [Helper]({{< relref "/components/helper.md" >}}) registriert sich beim
 Server und besitzt den Tunnel. Das Schließen des Fensters blendet es aus: Die App läuft
-im Statussymbol weiter und wird über dessen Eintrag **Quit** beendet.
+im Statussymbol weiter und wird über dessen Eintrag **Quit** beendet. Ein Klick auf das Dock-Symbol der App
+zeigt das ausgeblendete Fenster wieder an.
 
 Das Fenster öffnet sich mit 800 x 480 Punkten (der Größe des macOS-Managers von WireGuard).
 Die Seitenleiste **Servers** links listet die Server, jeweils mit Logo (einem neutralen
@@ -68,7 +69,11 @@ und darauf, ob er exklusiv ist; die Person bestätigt, bevor der Server hinzugef
 und einem Server, der nicht als Claimward-Server antwortet, wird das in einfachen Worten
 mitgeteilt. Das Zahnrad (oder **Edit**) öffnet dasselbe Fenster für den gewählten Server,
 vorausgefüllt, und kann dessen Identitätsanbieter ändern; ist kein Server gewählt, ist es
-deaktiviert, und der Grund steht in seiner Bedienungshilfe-Beschriftung.
+deaktiviert, und der Grund steht in seiner Bedienungshilfe-Beschriftung. Dieses
+**Server**-Fenster öffnet sich so hoch wie die Karte, die es zeigt, und folgt der
+Karte, sodass unter den Schaltflächen kein leerer Streifen bleibt; ein Banner mit
+dem Claimward-Zeichen betitelt es mit „Add a server“ oder, beim Bearbeiten, mit
+„Edit server“.
 
 **Connect** auf einem Server, den der Helper nicht genehmigt hat, fragt macOS nach der
 Autorisierung eines Administrators und nennt dabei den Host des Servers; danach genehmigt
