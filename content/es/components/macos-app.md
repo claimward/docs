@@ -7,7 +7,7 @@ tags: [macos, aplicación, helper, go-widgets]
 ---
 
 [`claimward-vpn-app-osx`](https://github.com/claimward/claimward-vpn-app-osx)
-**v0.11.0** es una aplicación nativa escrita en Go: una ventana y un icono de la barra
+**v0.12.0** es una aplicación nativa escrita en Go: una ventana y un icono de la barra
 de menús, dibujados con [go-widgets](https://github.com/go-widgets), con los
 `NSTextField` y `NSPopUpButton` del sistema para las entradas. No hay webview, ni
 servidor web local, ni JavaScript (antes de v0.7.0 la ventana era una página Svelte en
@@ -35,7 +35,8 @@ La aplicación es un único proceso sin privilegios que posee todo el estado. La
 método de entrada y su corrector ortográfico; las elecciones de proveedor e inquilino son
 menús emergentes. El [helper]({{< relref "/components/helper.md" >}}) se registra en el
 servidor y gestiona el túnel. Cerrar la ventana la oculta: la aplicación sigue en
-marcha en el icono de la barra de menús y se cierra con su elemento **Quit**.
+marcha en el icono de la barra de menús y se cierra con su elemento **Quit**. Hacer clic en el icono de la aplicación en el
+Dock vuelve a mostrar la ventana oculta.
 
 La ventana se abre a 800 x 480 puntos (el tamaño del gestor de macOS de WireGuard).
 La barra lateral **Servers** a la izquierda lista los servidores, cada uno con su logo (una
@@ -70,6 +71,9 @@ y a un servidor que no responde como un servidor Claimward se le avisa en palabr
 sencillas. El engranaje (o **Edit**) abre la misma ventana sobre el servidor seleccionado,
 rellenada de antemano, y puede cambiar su proveedor de identidad; está desactivado, con el
 motivo en su etiqueta de accesibilidad, mientras no haya ningún servidor seleccionado.
+Esta ventana **Server** se abre tan alta como la tarjeta que muestra y la sigue, sin
+banda vacía bajo los botones; un banner con la marca de Claimward la titula
+«Add a server», o «Edit server» al editar.
 
 **Connect** en un servidor que el helper no ha aprobado pide a macOS la autorización de
 un administrador, indicando el host del servidor, y después aprueba el servidor y se conecta
