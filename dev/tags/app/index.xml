@@ -1,6 +1,6 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – App</title><link>https://claimward.github.io/docs/dev/tags/app/</link><description>Recent content in App on Claimward</description><generator>Hugo -- gohugo.io</generator><language>en</language><atom:link href="https://claimward.github.io/docs/dev/tags/app/index.xml" rel="self" type="application/rss+xml"/><item><title>macOS app</title><link>https://claimward.github.io/docs/dev/components/macos-app/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/dev/components/macos-app/</guid><description>
 &lt;p&gt;&lt;a href="https://github.com/claimward/claimward-vpn-app-osx" target="_blank" rel="noopener"&gt;&lt;code&gt;claimward-vpn-app-osx&lt;/code&gt;&lt;/a&gt;
-&lt;strong&gt;v0.11.0&lt;/strong&gt; is a native app written in Go: one window and a menu-bar status
+&lt;strong&gt;v0.12.0&lt;/strong&gt; is a native app written in Go: one window and a menu-bar status
 item, drawn by &lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets&lt;/a&gt;, with the system&amp;rsquo;s
 own &lt;code&gt;NSTextField&lt;/code&gt; and &lt;code&gt;NSPopUpButton&lt;/code&gt; for the inputs. There is no webview, no
 local web server and no JavaScript (before v0.7.0 the window was a Svelte page
@@ -34,7 +34,8 @@ server URL) is the system&amp;rsquo;s text field, with its input method and spel
 checking; the provider and tenant choices are pop-up buttons. The
 &lt;a href="https://claimward.github.io/docs/dev/components/helper/"&gt;helper&lt;/a&gt; enrolls with the server and
 owns the tunnel. Closing the window hides it: the app keeps running in the
-status item and quits through its &lt;strong&gt;Quit&lt;/strong&gt; item.&lt;/p&gt;
+status item and quits through its &lt;strong&gt;Quit&lt;/strong&gt; item. Clicking the app&amp;rsquo;s Dock icon
+shows the hidden window again.&lt;/p&gt;
 &lt;p&gt;The window opens at 800 x 480 points (the size of WireGuard&amp;rsquo;s macOS manager).
 The &lt;strong&gt;Servers&lt;/strong&gt; sidebar on the left lists the servers, each with its logo (a
 neutral mark when it has none), its name and its state; &lt;strong&gt;+&lt;/strong&gt;, &lt;strong&gt;−&lt;/strong&gt; and a gear
@@ -64,7 +65,10 @@ whether it is exclusive; the person confirms before the server is added, and a
 server that does not answer as a Claimward server is told in plain words. The
 gear (or &lt;strong&gt;Edit&lt;/strong&gt;) opens the same window on the selected server, prefilled, and
 can change its identity provider; it is disabled, with the reason in its
-accessible label, while no server is selected.&lt;/p&gt;
+accessible label, while no server is selected. This &lt;strong&gt;Server&lt;/strong&gt; window opens as
+tall as the card it shows and follows the card, so there is no empty band under
+the buttons; a banner with the Claimward mark titles it &amp;ldquo;Add a server&amp;rdquo;, or
+&amp;ldquo;Edit server&amp;rdquo; when editing.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Connect&lt;/strong&gt; on a server the helper has not approved asks macOS for an
 administrator&amp;rsquo;s authorization, naming the server&amp;rsquo;s host, then approves the
 server and connects (see &lt;a href="https://claimward.github.io/docs/dev/components/helper/"&gt;server approval&lt;/a&gt;).

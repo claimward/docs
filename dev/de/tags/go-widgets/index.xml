@@ -1,6 +1,6 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Go-Widgets</title><link>https://claimward.github.io/docs/dev/de/tags/go-widgets/</link><description>Recent content in Go-Widgets on Claimward</description><generator>Hugo -- gohugo.io</generator><language>de</language><atom:link href="https://claimward.github.io/docs/dev/de/tags/go-widgets/index.xml" rel="self" type="application/rss+xml"/><item><title>macOS-App</title><link>https://claimward.github.io/docs/dev/de/components/macos-app/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/dev/de/components/macos-app/</guid><description>
 &lt;p&gt;&lt;a href="https://github.com/claimward/claimward-vpn-app-osx" target="_blank" rel="noopener"&gt;&lt;code&gt;claimward-vpn-app-osx&lt;/code&gt;&lt;/a&gt;
-&lt;strong&gt;v0.11.0&lt;/strong&gt; ist eine native, in Go geschriebene App: ein Fenster und ein Menüleisten-Symbol,
+&lt;strong&gt;v0.12.0&lt;/strong&gt; ist eine native, in Go geschriebene App: ein Fenster und ein Menüleisten-Symbol,
 mit &lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets&lt;/a&gt; gezeichnet, mit den &lt;code&gt;NSTextField&lt;/code&gt; und
 &lt;code&gt;NSPopUpButton&lt;/code&gt; des Systems für die Eingaben. Es gibt keine Webview, keinen lokalen
 Webserver und kein JavaScript (vor v0.7.0 war das Fenster eine Svelte-Seite in einer
@@ -34,7 +34,8 @@ Die Eingabe (die Server-URL) ist das Textfeld des Systems, mit seiner
 Eingabemethode und Rechtschreibprüfung; die Wahl von Anbieter und Mandant sind
 Popup-Menüs. Der &lt;a href="https://claimward.github.io/docs/dev/de/components/helper/"&gt;Helper&lt;/a&gt; registriert sich beim
 Server und besitzt den Tunnel. Das Schließen des Fensters blendet es aus: Die App läuft
-im Statussymbol weiter und wird über dessen Eintrag &lt;strong&gt;Quit&lt;/strong&gt; beendet.&lt;/p&gt;
+im Statussymbol weiter und wird über dessen Eintrag &lt;strong&gt;Quit&lt;/strong&gt; beendet. Ein Klick auf das Dock-Symbol der App
+zeigt das ausgeblendete Fenster wieder an.&lt;/p&gt;
 &lt;p&gt;Das Fenster öffnet sich mit 800 x 480 Punkten (der Größe des macOS-Managers von WireGuard).
 Die Seitenleiste &lt;strong&gt;Servers&lt;/strong&gt; links listet die Server, jeweils mit Logo (einem neutralen
 Zeichen, wenn es keines hat), Name und Zustand; &lt;strong&gt;+&lt;/strong&gt;, &lt;strong&gt;−&lt;/strong&gt; und ein Zahnrad
@@ -64,7 +65,11 @@ und darauf, ob er exklusiv ist; die Person bestätigt, bevor der Server hinzugef
 und einem Server, der nicht als Claimward-Server antwortet, wird das in einfachen Worten
 mitgeteilt. Das Zahnrad (oder &lt;strong&gt;Edit&lt;/strong&gt;) öffnet dasselbe Fenster für den gewählten Server,
 vorausgefüllt, und kann dessen Identitätsanbieter ändern; ist kein Server gewählt, ist es
-deaktiviert, und der Grund steht in seiner Bedienungshilfe-Beschriftung.&lt;/p&gt;
+deaktiviert, und der Grund steht in seiner Bedienungshilfe-Beschriftung. Dieses
+&lt;strong&gt;Server&lt;/strong&gt;-Fenster öffnet sich so hoch wie die Karte, die es zeigt, und folgt der
+Karte, sodass unter den Schaltflächen kein leerer Streifen bleibt; ein Banner mit
+dem Claimward-Zeichen betitelt es mit „Add a server“ oder, beim Bearbeiten, mit
+„Edit server“.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Connect&lt;/strong&gt; auf einem Server, den der Helper nicht genehmigt hat, fragt macOS nach der
 Autorisierung eines Administrators und nennt dabei den Host des Servers; danach genehmigt
 es den Server und verbindet (siehe &lt;a href="https://claimward.github.io/docs/dev/de/components/helper/"&gt;Genehmigung des Servers&lt;/a&gt;).
