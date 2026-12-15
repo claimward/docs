@@ -1,0 +1,438 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Device-Approval</title><link>https://claimward.github.io/docs/dev/de/tags/device-approval/</link><description>Recent content in Device-Approval on Claimward</description><generator>Hugo -- gohugo.io</generator><language>de</language><atom:link href="https://claimward.github.io/docs/dev/de/tags/device-approval/index.xml" rel="self" type="application/rss+xml"/><item><title>Gerätegenehmigung</title><link>https://claimward.github.io/docs/dev/de/device-approval/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/dev/de/device-approval/</guid><description>
+&lt;p&gt;Standardmäßig kann ein Benutzer, der sich beim Identitätsanbieter anmeldet,
+jeden beliebigen Rechner registrieren. Mit der &lt;strong&gt;Gerätegenehmigung&lt;/strong&gt; (&lt;em&gt;device
+approval&lt;/em&gt;) fragt der Server zusätzlich, um welchen &lt;em&gt;Rechner&lt;/em&gt; es sich handelt,
+und registriert nur die Rechner, die ein Administrator genehmigt hat, für die
+Identitäten, die der Administrator benannt hat.&lt;/p&gt;
+&lt;p&gt;Der Rechner weist sich mit einem Schlüssel aus, der ihn nie verlässt (dem
+&lt;strong&gt;Rechnerschlüssel&lt;/strong&gt;, ES256). Der Administrator genehmigt diesen Schlüssel über
+seinen &lt;strong&gt;Fingerabdruck&lt;/strong&gt;, in einer &lt;strong&gt;offline signierten&lt;/strong&gt; Liste, deren
+Signaturschlüssel die Server nie besitzen. Jeder Server prüft die Liste nur: Ein
+kompromittierter Server kann keinen Rechner genehmigen, weder für sich selbst
+noch für den anderen Server.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;&lt;strong&gt;Noch nicht durchgängig nutzbar.&lt;/strong&gt; Die Durchsetzung braucht einen Client, der
+den Nachweis (&lt;code&gt;Claimward-Device-Proof&lt;/code&gt;) sendet und eine Genehmigungsanfrage
+exportiert. Kein veröffentlichter claimward-vpn-client tut das bisher (v0.13.0
+enthält nur die Nachweisbibliothek und die Schlüsselschnittstelle). Solange
+keiner erscheint, lassen Sie &lt;code&gt;DEVICE_APPROVAL=off&lt;/code&gt;: Im Modus &lt;code&gt;required&lt;/code&gt; bekäme
+jeder Benutzer &lt;code&gt;403 device_proof_required&lt;/code&gt;, und im Modus &lt;code&gt;report&lt;/code&gt; wird kein
+Fingerabdruck zum Genehmigen aufgezeichnet.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;Die Administratorseiten für ausstehende Anfragen (&lt;code&gt;/admin/api/devices&lt;/code&gt;,
+&lt;code&gt;/admin/api/devices/pending&lt;/code&gt; und die Seite der Web-Oberfläche) sind &lt;strong&gt;noch nicht
+implementiert&lt;/strong&gt;. Heute liest man eine ausstehende Anfrage im Serverprotokoll
+oder in der Anfragedatei, die der Client exportiert, und genehmigt sie mit
+&lt;code&gt;claimward-devices&lt;/code&gt;. Der Server hat absichtlich keinen Endpunkt zum
+„Genehmigen“.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="die-drei-modi"&gt;Die drei Modi&lt;span class="hx:absolute hx:-mt-20" id="die-drei-modi"&gt;&lt;/span&gt;
+&lt;a href="#die-drei-modi" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;DEVICE_APPROVAL&lt;/code&gt; legt den Modus fest. Jeder andere Wert als die drei folgenden
+stoppt den Server beim Start.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Modus&lt;/th&gt;
+&lt;th&gt;Was der Server tut&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;off&lt;/code&gt; (Standard)&lt;/td&gt;
+&lt;td&gt;Nichts. Keine andere &lt;code&gt;DEVICE_*&lt;/code&gt;-Einstellung wird gelesen&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;report&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Protokolliert &lt;code&gt;device approval (report): would refuse&lt;/code&gt; mit &lt;code&gt;code&lt;/code&gt;, &lt;code&gt;email&lt;/code&gt; und &lt;code&gt;machine&lt;/code&gt;, &lt;strong&gt;verweigert aber niemanden&lt;/strong&gt;. Nur unbekannte Rechner, solche mit abgelaufenem Eintrag oder ohne Liste werden zusätzlich als ausstehend aufgezeichnet; die übrigen Ablehnungen (widerrufen, falsche Identität, abweichender Schutz, kein Nachweis, keine Nonce) werden nur protokolliert&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;required&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Registrierung und Heartbeat verlangen einen genehmigten Rechner. Ein Peer, der vor dem Einschalten der Genehmigung registriert wurde, hat keinen Rechnerschlüssel und erhält bei seinem nächsten Heartbeat &lt;code&gt;404 not_enrolled&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Im Modus &lt;code&gt;report&lt;/code&gt; ist eine Anfrage ohne Nonce kein Fehler: Sie wird als &lt;code&gt;would refuse use_device_nonce&lt;/code&gt; protokolliert und zugelassen, aber &lt;strong&gt;kein Rechner wird
+aufgezeichnet&lt;/strong&gt;. Ein Rechner erscheint daher erst bei seiner nächsten
+Registrierung, die eine Nonce trägt, als ausstehend. Schließen Sie aus einer
+leeren Liste nicht, dass nichts zu genehmigen ist.&lt;/p&gt;
+&lt;p&gt;Mit &lt;code&gt;report&lt;/code&gt; oder &lt;code&gt;required&lt;/code&gt; sind vier Einstellungen Pflicht:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Einstellung&lt;/th&gt;
+&lt;th&gt;Bedeutung&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;https://host[:port]&lt;/code&gt;, den die Clients verwenden: nur https, kein Pfad, keine Query, kein Fragment, kein Benutzer. Der Nachweis ist an diese Origin plus &lt;code&gt;/api/v1/enroll&lt;/code&gt; gebunden&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_FILE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;die signierte Liste, eine Datei&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_KEYS_FILE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;die öffentlichen Schlüssel, die sie signieren dürfen&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_AUDIENCE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;die Audience, für die die Liste signiert ist&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Optional:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Einstellung&lt;/th&gt;
+&lt;th&gt;Bedeutung&lt;/th&gt;
+&lt;th&gt;Standard&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_MIN_VERSION&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;die &lt;strong&gt;Mindestversion&lt;/strong&gt;, 0 bis 2^53-1&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_REFRESH&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;wie oft Liste und Schlüsseldatei neu gelesen werden, &lt;code&gt;1s&lt;/code&gt; bis &lt;code&gt;60s&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;60s&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;im Speicher gehaltene ausstehende Anfragen, 1 bis 100000&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;256&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;MAX_PEERS_PER_MACHINE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Peers, die ein Rechner halten darf, 1 bis 1000&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;5&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;registrierte Peers (WireGuard-Schlüssel), die eine Identität halten darf; derselbe Wert begrenzt auch die ausstehenden Einträge einer Identität. Gilt in jedem Modus&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;5&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Das Discovery-Dokument enthält &lt;code&gt;device_approval&lt;/code&gt; mit dem Modus und
+&lt;code&gt;alg: [&amp;quot;ES256&amp;quot;]&lt;/code&gt;, sobald der Modus nicht &lt;code&gt;off&lt;/code&gt; ist, damit ein Client weiß, was
+er senden muss. Ein Client, der älter ist als der, der den Nachweis
+implementiert, erhält im Modus &lt;code&gt;required&lt;/code&gt; &lt;code&gt;device_proof_required&lt;/code&gt;.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;Der Nachweis ist an &lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt; gebunden. Ein Reverse-Proxy, der
+Host oder Pfad umschreibt, wird &lt;strong&gt;nicht unterstützt&lt;/strong&gt;.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="der-signaturschlüssel-und-die-schlüsseldatei"&gt;Der Signaturschlüssel und die Schlüsseldatei&lt;span class="hx:absolute hx:-mt-20" id="der-signaturschlüssel-und-die-schlüsseldatei"&gt;&lt;/span&gt;
+&lt;a href="#der-signaturschl%c3%bcssel-und-die-schl%c3%bcsseldatei" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Erzeugen Sie den Signaturschlüssel &lt;strong&gt;einmal, offline&lt;/strong&gt;, auf einem Rechner, der
+kein Server ist:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;go build ./cmd/claimward-devices
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;claimward-devices keygen --out signing.key&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Die Schlüsseldatei hat den Modus &lt;code&gt;0600&lt;/code&gt;, und &lt;code&gt;keygen&lt;/code&gt; überschreibt nie eine.
+Es gibt die Zeile &lt;code&gt;ed25519:&amp;lt;base64url&amp;gt;&lt;/code&gt; für die &lt;strong&gt;Schlüsseldatei&lt;/strong&gt; aus, die auf
+beiden Servern dieselbe ist (&lt;code&gt;DEVICE_LIST_KEYS_FILE&lt;/code&gt;): ein Schlüssel pro Zeile,
+&lt;code&gt;#&lt;/code&gt;-Kommentare und Leerzeilen erlaubt, höchstens 64 Schlüssel und 64 KiB, keine
+Duplikate. Die Datei muss &lt;strong&gt;root gehören&lt;/strong&gt; und darf für Gruppe und andere nicht
+beschreibbar sein, damit der Benutzer des Servers keinen eigenen Schlüssel
+hinzufügen kann; jeder andere Eigentümer wird abgelehnt, und die Liste wird nie
+aktuell. Sie wird geöffnet, ohne symbolischen Links zu folgen.&lt;/p&gt;
+&lt;p&gt;Die Schlüsseldatei wird bei jeder Aktualisierung neu gelesen. Ändert sich die
+Schlüsselmenge, wird die gehaltene Liste erneut geprüft, und eine Liste, die
+nicht mehr verifiziert, wird verworfen. Eine Schlüsseldatei &lt;strong&gt;ohne Schlüssel&lt;/strong&gt;
+ist ein Fehler: Die Server protokollieren ihn und behalten die bisherigen
+Schlüssel.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;claimward-devices&lt;/code&gt; ist weder im Container-Image noch in den Deploy-Dateien
+enthalten.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="einen-rechner-genehmigen"&gt;Einen Rechner genehmigen&lt;span class="hx:absolute hx:-mt-20" id="einen-rechner-genehmigen"&gt;&lt;/span&gt;
+&lt;a href="#einen-rechner-genehmigen" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Der Administrator vergleicht den &lt;strong&gt;Fingerabdruck&lt;/strong&gt;, der am Rechner selbst
+abgelesen wird, mit dem der Anfrage und signiert dann. Die Kurzform ist
+&lt;code&gt;CW-XXXXX-XXXXX-XXXXX-XXXXX&lt;/code&gt; (die ersten 100 Bit des SHA-256-Hashs des
+Schlüssels, in Base32: Buchstaben A-Z und Ziffern 2-7); die Langform ist der
+SHA-256-Hash des unkomprimierten 65-Byte-Punkts als 64 Hexzeichen. Beide werden
+akzeptiert; die Kurzform darf ihre Bindestriche verlieren, behält aber das
+Präfix &lt;code&gt;CW&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Die &lt;strong&gt;erste&lt;/strong&gt; Genehmigung legt die Liste an und braucht daher &lt;code&gt;--new&lt;/code&gt; (die Datei
+darf nicht existieren); jede weitere lässt es weg:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;claimward-devices --list devices.jwt --signing-key signing.key &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --audience claimward.example.org &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; approve --new --request laptop.request &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --subject &lt;span class="s2"&gt;&amp;#34;https://idp.example.org#4f2a&amp;#34;&lt;/span&gt; &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --fingerprint CW-K7QF2-5XM4T-B3HLA-ZP6RD &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --label &lt;span class="s2"&gt;&amp;#34;Alices Laptop&amp;#34;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Ein Subject ist das &lt;code&gt;issuer#sub&lt;/code&gt; der Identität. Die Protokollzeile enthält es
+nicht: Fragen Sie den Benutzer oder lesen Sie es beim Identitätsanbieter ab.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Befehl&lt;/th&gt;
+&lt;th&gt;Wirkung&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;keygen --out &amp;lt;Datei&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;ein neuer Signaturschlüssel und seine Zeile für die Schlüsseldatei&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approve&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;fügt einen Rechner hinzu. Genau eines von &lt;code&gt;--request &amp;lt;Datei&amp;gt;&lt;/code&gt; (die vom Client exportierte Anfrage) oder &lt;code&gt;--key &amp;lt;jwk-Datei&amp;gt;&lt;/code&gt;; genau eines von &lt;code&gt;--subject issuer#sub&lt;/code&gt; (wiederholbar) oder &lt;code&gt;--any-user&lt;/code&gt;. Außerdem &lt;code&gt;--fingerprint&lt;/code&gt; (eine Prüfung, keine Quelle), &lt;code&gt;--label&lt;/code&gt;, &lt;code&gt;--protection&lt;/code&gt; (Pflicht mit &lt;code&gt;--key&lt;/code&gt;), &lt;code&gt;--exp&lt;/code&gt; (RFC 3339), &lt;code&gt;--approved-by&lt;/code&gt;, &lt;code&gt;--validity&lt;/code&gt;, &lt;code&gt;--replace&lt;/code&gt;, &lt;code&gt;--reinstate&lt;/code&gt;, &lt;code&gt;--new&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;revoke &amp;lt;Fingerabdruck&amp;gt; --reason &amp;lt;Text&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;widerruft einen Rechner&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;sign&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;erneuert die Liste: gleiche Version und Einträge, späteres &lt;code&gt;iat&lt;/code&gt; und &lt;code&gt;exp&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;show&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;prüft die Liste und gibt ihren Zustand aus. Braucht &lt;code&gt;--list&lt;/code&gt; und &lt;code&gt;--audience&lt;/code&gt;; &lt;code&gt;--keys&lt;/code&gt; prüft sie gegen eine Schlüsseldatei&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Die dauerhaften Optionen sind &lt;code&gt;--list&lt;/code&gt;, &lt;code&gt;--signing-key&lt;/code&gt;, &lt;code&gt;--audience&lt;/code&gt; und
+&lt;code&gt;--keys&lt;/code&gt;. Nach einem Wechsel des Signaturschlüssels brauchen &lt;code&gt;approve&lt;/code&gt;, &lt;code&gt;revoke&lt;/code&gt;
+und &lt;code&gt;sign&lt;/code&gt; ebenfalls &lt;code&gt;--keys&lt;/code&gt; (eine Datei im Besitz von root mit altem und neuem
+Schlüssel), sonst verifiziert die gehaltene Liste nicht. Die Listendatei wird
+atomar ersetzt, unter einer Sperre. Eine Anfragedatei ist höchstens 8 KiB groß.&lt;/p&gt;
+&lt;p&gt;Jede Änderung &lt;strong&gt;signiert eine neue Version&lt;/strong&gt; der Liste. Eine Liste ist ein
+kompaktes JWS (&lt;a href="https://www.rfc-editor.org/rfc/rfc7515" target="_blank" rel="noopener"&gt;RFC 7515&lt;/a&gt;), &lt;code&gt;typ&lt;/code&gt;
+&lt;code&gt;claimward-devices+jwt&lt;/code&gt;, &lt;code&gt;alg&lt;/code&gt; &lt;code&gt;EdDSA&lt;/code&gt;.&lt;/p&gt;
+&lt;h3 data-hextra-search-id="die-liste-auf-beide-server-kopieren"&gt;Die Liste auf beide Server kopieren&lt;span class="hx:absolute hx:-mt-20" id="die-liste-auf-beide-server-kopieren"&gt;&lt;/span&gt;
+&lt;a href="#die-liste-auf-beide-server-kopieren" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;Das Signieren geschieht offline: &lt;strong&gt;Kopieren Sie die Listendatei auf jeden der
+beiden Server&lt;/strong&gt; (&lt;code&gt;DEVICE_LIST_FILE&lt;/code&gt;), unter einem vorläufigen Namen und dann
+umbenannt. Jeder Server übernimmt sie bei seiner nächsten Aktualisierung; eine
+Änderung wirkt also überall nach der Zeit zum Signieren und Kopieren, plus
+höchstens &lt;strong&gt;60 Sekunden&lt;/strong&gt; (&lt;code&gt;DEVICE_LIST_REFRESH&lt;/code&gt;, niedriger setzen, um sie zu
+verkürzen).&lt;/p&gt;
+&lt;p&gt;Ein Server akzeptiert eine Liste nur, wenn ihr Paar &lt;code&gt;(version, iat)&lt;/code&gt; größer oder
+gleich dem gehaltenen ist.&lt;/p&gt;
+&lt;h3 data-hextra-search-id="gültigkeit"&gt;Gültigkeit&lt;span class="hx:absolute hx:-mt-20" id="gültigkeit"&gt;&lt;/span&gt;
+&lt;a href="#g%c3%bcltigkeit" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;Eine Liste ist standardmäßig 30 Tage gültig (&lt;code&gt;--validity&lt;/code&gt;), höchstens 31 Tage.
+Der Server protokolliert eine Warnung &lt;strong&gt;7 Tage vor Ablauf&lt;/strong&gt;. Führen Sie
+&lt;code&gt;claimward-devices sign&lt;/code&gt; aus und kopieren Sie die Datei rechtzeitig: Nach ihrem
+&lt;code&gt;exp&lt;/code&gt; verweigert jeder Server alles (siehe unten). Ein fehlgeschlagenes
+Neuladen behält die letzte gute Liste bis zu ihrem eigenen &lt;code&gt;exp&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Ein Eintrag kann sein eigenes &lt;code&gt;--exp&lt;/code&gt; tragen. Ist es überschritten, erhält der
+Rechner &lt;code&gt;device_not_approved&lt;/code&gt; und wird wieder als ausstehend aufgezeichnet.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="widerruf-und-mindestversion"&gt;Widerruf und Mindestversion&lt;span class="hx:absolute hx:-mt-20" id="widerruf-und-mindestversion"&gt;&lt;/span&gt;
+&lt;a href="#widerruf-und-mindestversion" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;revoke&lt;/code&gt; signiert eine neue Liste, in der der Rechner als widerrufen markiert
+ist, und die Server räumen auf: Bei einer akzeptierten Liste entfernen sie die
+Peers, deren Rechner nicht mehr genehmigt ist, und ein gRPC-&lt;code&gt;Watch&lt;/code&gt; endet mit
+&lt;code&gt;PermissionDenied&lt;/code&gt;. &lt;strong&gt;Die Verzögerung ist die Zeit zum Signieren und Kopieren,
+plus höchstens 60 Sekunden.&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Ein widerrufener Rechner bleibt als Widerrufsmarke erhalten. Um ihn
+zurückzuholen, braucht &lt;code&gt;approve&lt;/code&gt; &lt;code&gt;--reinstate&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Eine ältere, bereits signierte Liste würde weiterhin verifizieren; eine
+Änderung, die &lt;strong&gt;Zugriff entzieht oder einschränkt&lt;/strong&gt;, braucht daher auch die
+&lt;strong&gt;Mindestversion&lt;/strong&gt;. Das Werkzeug gibt den Wert und die einzuhaltende
+Reihenfolge aus:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;DEVICE_LIST_MIN_VERSION=&amp;lt;n&amp;gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Code kopieren"
+aria-label="Code kopieren"
+data-copied-label="Kopiert!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ol&gt;
+&lt;li&gt;kopieren Sie die neue Liste auf &lt;strong&gt;jeden&lt;/strong&gt; Server;&lt;/li&gt;
+&lt;li&gt;setzen Sie dann auf jedem &lt;code&gt;DEVICE_LIST_MIN_VERSION=&amp;lt;n&amp;gt;&lt;/code&gt; und starten Sie neu.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Eine Mindestversion über der Version der Datei auf der Platte lässt den Server
+alles verweigern (der Server startet trotzdem): Die Reihenfolge zählt. Eine
+Mindestversion braucht einen Neustart, und unter OpenBSD entfernt der
+Elternprozess die von ihm hinzugefügten Peers, wenn der Server neu startet:
+&lt;strong&gt;Stellen Sie jeweils einen Server um&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="den-signaturschlüssel-rotieren"&gt;Den Signaturschlüssel rotieren&lt;span class="hx:absolute hx:-mt-20" id="den-signaturschlüssel-rotieren"&gt;&lt;/span&gt;
+&lt;a href="#den-signaturschl%c3%bcssel-rotieren" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Routinerotation:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;fügen Sie den neuen öffentlichen Schlüssel zur Schlüsseldatei &lt;strong&gt;beider&lt;/strong&gt;
+Server hinzu (der alte bleibt);&lt;/li&gt;
+&lt;li&gt;signieren Sie die Liste mit dem neuen Schlüssel, mit &lt;code&gt;sign --signing-key new.key --keys &amp;lt;eine Datei im Besitz von root mit beiden Schlüsseln&amp;gt;&lt;/code&gt;, und
+kopieren Sie sie;&lt;/li&gt;
+&lt;li&gt;entfernen Sie den alten Schlüssel aus den Schlüsseldateien.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Ist der Signaturschlüssel &lt;strong&gt;kompromittiert&lt;/strong&gt;, löschen Sie ihn nie einfach: Eine
+Schlüsseldatei ohne Schlüssel wird ignoriert, und die Server würden dem
+gestohlenen Schlüssel weiter vertrauen. Stattdessen:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;bereiten Sie eine Schlüsseldatei vor, die den neuen Schlüssel enthält und
+&lt;strong&gt;nicht&lt;/strong&gt; den gestohlenen, sowie die vom neuen Schlüssel signierte Liste
+(signieren Sie mit &lt;code&gt;--keys&lt;/code&gt; auf eine lokale Datei im Besitz von root mit
+beiden Schlüsseln, damit die gehaltene Liste noch verifiziert);&lt;/li&gt;
+&lt;li&gt;legen Sie Schlüsseldatei und Liste im selben Augenblick auf beide Server: Ein
+Neuladen tauscht beides.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Bis die neue Liste eintrifft, verweigern die Server alles (siehe unten), und
+jeder Tunnel bricht bei seinem nächsten Heartbeat ab: Halten Sie die Dateien
+bereit, bevor Sie beginnen.&lt;/p&gt;
+&lt;p&gt;Der &lt;strong&gt;Rechnerschlüssel rotiert nie&lt;/strong&gt;. Ein neuer Schlüssel ist ein neuer
+Fingerabdruck und braucht eine neue Genehmigung; ein neu installierter Rechner
+ist ein neuer Rechner.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="die-einführung"&gt;Die Einführung&lt;span class="hx:absolute hx:-mt-20" id="die-einführung"&gt;&lt;/span&gt;
+&lt;a href="#die-einf%c3%bchrung" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;off&lt;/code&gt;&lt;/strong&gt; (Standard): Spielen Sie die Version mit Gerätegenehmigung ein,
+erzeugen Sie den Signaturschlüssel und die erste Liste und kopieren Sie Liste
+und Schlüsseldatei auf &lt;strong&gt;jeden&lt;/strong&gt; Server. Nichts ändert sich. Gehen Sie nicht
+weiter, bevor ein veröffentlichter Client Nachweise sendet.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;report&lt;/code&gt;&lt;/strong&gt;: Setzen Sie die vier Pflichteinstellungen. Die Benutzer
+registrieren sich wie zuvor, und der Server protokolliert &lt;code&gt;would refuse&lt;/code&gt; und
+zeichnet die ausstehenden Rechner auf. Genehmigen Sie sie mit
+&lt;code&gt;claimward-devices&lt;/code&gt; und kopieren Sie die Liste. Beobachten Sie das Protokoll,
+bis kein &lt;code&gt;would refuse&lt;/code&gt; mehr für einen Rechner bleibt, der funktionieren
+sollte.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;required&lt;/code&gt;&lt;/strong&gt;: Wechseln Sie den Modus, einen Server nach dem anderen. Peers,
+die früher ohne Rechnerschlüssel registriert wurden, erhalten &lt;code&gt;404 not_enrolled&lt;/code&gt; und registrieren sich neu.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Ausstehende Einträge verfallen nach 7 Tagen (ab dem letzten Versuch gezählt) und
+gehen bei einem Neustart verloren. Die Warteschlange fasst &lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt;
+Einträge: Ist sie voll, wird der eine älteste Eintrag verdrängt, der älter als
+eine Stunde ist, und eine Anfrage, die keinen Platz findet, erhält &lt;code&gt;429 too_many_pending&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="alles-verweigern-bei-fehlender-liste"&gt;Alles verweigern bei fehlender Liste&lt;span class="hx:absolute hx:-mt-20" id="alles-verweigern-bei-fehlender-liste"&gt;&lt;/span&gt;
+&lt;a href="#alles-verweigern-bei-fehlender-liste" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Im Modus &lt;code&gt;required&lt;/code&gt; ergibt eine &lt;strong&gt;fehlende, abgelaufene, ungültige oder unter
+der Mindestversion liegende&lt;/strong&gt; Liste &lt;code&gt;503 device_list_unavailable&lt;/code&gt; für neue
+Registrierungen, &lt;strong&gt;und jeder bestehende Tunnel wird getrennt&lt;/strong&gt;: Bei seinem
+nächsten Heartbeat erhält jeder Peer &lt;code&gt;404 not_enrolled&lt;/code&gt; und wird entfernt, sein
+Routen-Stream endet, und er kann sich erst wieder registrieren, wenn eine
+aktuelle Liste eintrifft. Der Server &lt;strong&gt;startet&lt;/strong&gt; trotzdem, damit die Liste
+repariert werden kann. Eine Liste, die nicht neu geladen werden kann, wird bis
+zu ihrem eigenen &lt;code&gt;exp&lt;/code&gt; behalten. Eine versäumte Signatur legt daher &lt;strong&gt;beide&lt;/strong&gt;
+Server für &lt;strong&gt;alle Benutzer&lt;/strong&gt; lahm, bestehende Tunnel eingeschlossen, sobald die
+Liste abläuft.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="fehlersuche-nach-fehlercode"&gt;Fehlersuche nach Fehlercode&lt;span class="hx:absolute hx:-mt-20" id="fehlersuche-nach-fehlercode"&gt;&lt;/span&gt;
+&lt;a href="#fehlersuche-nach-fehlercode" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Status&lt;/th&gt;
+&lt;th&gt;Code&lt;/th&gt;
+&lt;th&gt;Bedeutung und Abhilfe&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;401&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;use_device_nonce&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Dem Nachweis fehlt die Nonce, oder sie ist veraltet oder unbekannt (120 s gültig). Der Client versucht es einmal mit dem Header &lt;code&gt;Claimward-Device-Nonce&lt;/code&gt; erneut. Nur Clients sehen ihn; eine Schleife deutet auf ein Uhr- oder Proxy-Problem&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_proof_required&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Ein alter Client hat kein &lt;code&gt;Claimward-Device-Proof&lt;/code&gt; gesendet. Aktualisieren Sie den Client&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;invalid_device_proof&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Der Nachweis verifiziert nicht: falsche Origin (prüfen Sie &lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt; und jeden Proxy), falsche Methode, URL, WireGuard-Schlüssel, Token oder Zeit, beschädigte Anfrage&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_not_approved&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Der Rechner steht nicht in der Liste, oder sein Eintrag ist abgelaufen. Er wird als ausstehend aufgezeichnet: genehmigen Sie ihn&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_revoked&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Der Rechner wurde widerrufen. &lt;code&gt;approve --reinstate&lt;/code&gt;, nachdem Sie den Grund geprüft haben&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_not_for_identity&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Der Rechner ist genehmigt, aber nicht für diesen Benutzer. Fügen Sie das &lt;code&gt;--subject&lt;/code&gt; hinzu oder verwenden Sie &lt;code&gt;--any-user&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_protection_mismatch&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Der Schlüsselschutz, den der Rechner angibt, ist nicht der genehmigte (&lt;code&gt;--protection&lt;/code&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;429&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;too_many_pending&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Die Warteschlange ist voll, oder eine Identität hat ihre Obergrenze für ausstehende Einträge erreicht (&lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt;). Genehmigen oder warten; &lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt; zu erhöhen hilft nur im ersten Fall&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;429&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;too_many_devices&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Eine Obergrenze ist erreicht: &lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt; für die Identität oder &lt;code&gt;MAX_PEERS_PER_MACHINE&lt;/code&gt; für den Rechner. Ein Code für beide&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;503&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_list_unavailable&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Die Liste fehlt, ist abgelaufen, ungültig oder liegt unter &lt;code&gt;DEVICE_LIST_MIN_VERSION&lt;/code&gt;. Führen Sie &lt;code&gt;claimward-devices --list &amp;lt;Liste&amp;gt; --audience &amp;lt;Audience&amp;gt; show --keys &amp;lt;Schlüsseldatei&amp;gt;&lt;/code&gt; aus, signieren Sie dann neu und kopieren Sie&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Im Modus &lt;code&gt;report&lt;/code&gt; verweigert keiner dieser Fälle jemanden: Sie erscheinen im
+Protokoll als &lt;code&gt;would refuse&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="sicherheitshinweise"&gt;Sicherheitshinweise&lt;span class="hx:absolute hx:-mt-20" id="sicherheitshinweise"&gt;&lt;/span&gt;
+&lt;a href="#sicherheitshinweise" class="subheading-anchor" aria-label="Permalink für diesen Abschnitt"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Die Genehmigung beglaubigt einen Rechner, nicht seine Software.&lt;/strong&gt; Es gibt
+keine Attestierung. Der Vertrauensanker ist der Administrator, der den
+Fingerabdruck &lt;strong&gt;am Rechner selbst abliest&lt;/strong&gt; und vergleicht, über einen Kanal,
+den der Antragsteller nicht kontrolliert. Genehmigen Sie nie einen
+Fingerabdruck, den der Benutzer in einer Nachricht schickt.&lt;/li&gt;
+&lt;li&gt;Ein &lt;strong&gt;Software-Schlüssel&lt;/strong&gt; (&lt;code&gt;protection: software&lt;/code&gt;) kann von root auf diesem
+Rechner kopiert werden. Der Wert &lt;code&gt;protection&lt;/code&gt; wird &lt;strong&gt;vom Client angegeben&lt;/strong&gt;:
+Er ist eine Konsistenzprüfung, keine Sicherheitsgrenze.&lt;/li&gt;
+&lt;li&gt;Der WireGuard-Schlüssel eines Rechners bleibt kopierbar, bis die geplante
+Client-Änderung ihn an den Rechnerschlüssel bindet.&lt;/li&gt;
+&lt;li&gt;Ein Server besitzt &lt;strong&gt;keinen Signaturschlüssel&lt;/strong&gt;, und die Schlüsseldatei gehört
+root, damit ein kompromittierter Server keinen hinzufügen kann. Ein
+kompromittierter Signaturschlüssel kann dagegen eine Liste für höchstens 31
+Tage einschleusen: Schützen Sie ihn als Wurzel des Systems, offline, und
+rotieren Sie ihn wie oben.&lt;/li&gt;
+&lt;li&gt;Ein &lt;strong&gt;verlorener Rechner&lt;/strong&gt;: Widerrufen Sie ihn &lt;strong&gt;und&lt;/strong&gt; beenden Sie die
+Sitzungen des Benutzers beim Identitätsanbieter.&lt;/li&gt;
+&lt;li&gt;Fingerabdrücke und Subjects sind die einzigen Kennungen in der Liste; sie
+enthält kein Geheimnis, benennt aber, wer sich verbinden darf.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Der Entwurf und sein Bedrohungsmodell stehen in
+&lt;a href="https://github.com/claimward/claimward-vpn-server/blob/main/docs/design/device-approval.md" target="_blank" rel="noopener"&gt;&lt;code&gt;docs/design/device-approval.md&lt;/code&gt;&lt;/a&gt;
+im Repository des Servers, die Einstellungen in seiner README. Zur anderen Hälfte
+des Vertrauens siehe &lt;a href="https://claimward.github.io/docs/dev/de/server-approval/"&gt;Server-Genehmigung&lt;/a&gt;,
+die Entscheidung des Clients über einen Server. Siehe auch
+&lt;a href="https://claimward.github.io/docs/dev/de/operations/"&gt;Betrieb&lt;/a&gt;.&lt;/p&gt;</description></item></channel></rss>

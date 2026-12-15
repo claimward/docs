@@ -1,0 +1,412 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Administration</title><link>https://claimward.github.io/docs/dev/tags/administration/</link><description>Recent content in Administration on Claimward</description><generator>Hugo -- gohugo.io</generator><language>en</language><atom:link href="https://claimward.github.io/docs/dev/tags/administration/index.xml" rel="self" type="application/rss+xml"/><item><title>Device approval</title><link>https://claimward.github.io/docs/dev/device-approval/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/dev/device-approval/</guid><description>
+&lt;p&gt;By default a user who signs in with the identity provider can enroll any
+machine. With &lt;strong&gt;device approval&lt;/strong&gt; the server also asks which &lt;em&gt;machine&lt;/em&gt; it is,
+and enrolls only the machines an administrator approved, for the identities the
+administrator named.&lt;/p&gt;
+&lt;p&gt;The machine proves itself with a key that never leaves it (the &lt;strong&gt;machine key&lt;/strong&gt;,
+ES256). The administrator approves that key by its &lt;strong&gt;fingerprint&lt;/strong&gt;, in a list
+that is &lt;strong&gt;signed offline&lt;/strong&gt; with a key the servers never hold. Each server only
+verifies the list: a compromised server cannot approve a machine, for itself or
+for the other server.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;&lt;strong&gt;Not usable end to end yet.&lt;/strong&gt; Enforcement needs a client that sends the proof
+(&lt;code&gt;Claimward-Device-Proof&lt;/code&gt;) and exports an approval request. No released
+claimward-vpn-client does so yet (v0.13.0 carries only the proof library and the
+key interface). Until one ships, keep &lt;code&gt;DEVICE_APPROVAL=off&lt;/code&gt;: in &lt;code&gt;required&lt;/code&gt; mode
+every user would get &lt;code&gt;403 device_proof_required&lt;/code&gt;, and in &lt;code&gt;report&lt;/code&gt; mode no
+fingerprint is recorded to approve.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;The administrator pages for pending requests (&lt;code&gt;/admin/api/devices&lt;/code&gt;,
+&lt;code&gt;/admin/api/devices/pending&lt;/code&gt; and the WebUI page) are &lt;strong&gt;not implemented yet&lt;/strong&gt;.
+Today a pending request is read from the server log, or from the request file
+the client exports, and approved with &lt;code&gt;claimward-devices&lt;/code&gt;. There is
+deliberately no &amp;ldquo;approve&amp;rdquo; endpoint on the server.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="the-three-modes"&gt;The three modes&lt;span class="hx:absolute hx:-mt-20" id="the-three-modes"&gt;&lt;/span&gt;
+&lt;a href="#the-three-modes" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;DEVICE_APPROVAL&lt;/code&gt; sets the mode. Anything other than the three values below
+stops the server at start.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Mode&lt;/th&gt;
+&lt;th&gt;What the server does&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;off&lt;/code&gt; (default)&lt;/td&gt;
+&lt;td&gt;Nothing. No other &lt;code&gt;DEVICE_*&lt;/code&gt; setting is read&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;report&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Logs &lt;code&gt;device approval (report): would refuse&lt;/code&gt; with &lt;code&gt;code&lt;/code&gt;, &lt;code&gt;email&lt;/code&gt; and &lt;code&gt;machine&lt;/code&gt;, but &lt;strong&gt;refuses nobody&lt;/strong&gt;. Only machines that are unknown, whose entry expired, or that meet no list are also recorded as pending; the other refusals (revoked, wrong identity, protection mismatch, no proof, no nonce) are logged only&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;required&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Enroll and heartbeat need an approved machine. A peer enrolled before approval was switched on has no machine key and gets &lt;code&gt;404 not_enrolled&lt;/code&gt; at its next heartbeat&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;In &lt;code&gt;report&lt;/code&gt; mode a request without a nonce is not an error: it is logged as
+&lt;code&gt;would refuse use_device_nonce&lt;/code&gt; and admitted, but &lt;strong&gt;no machine is recorded&lt;/strong&gt;. A
+machine therefore shows up as pending only at its next enrollment that carries a
+nonce. Do not conclude from an empty list that there is nothing to approve.&lt;/p&gt;
+&lt;p&gt;With &lt;code&gt;report&lt;/code&gt; or &lt;code&gt;required&lt;/code&gt; four settings are mandatory:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Setting&lt;/th&gt;
+&lt;th&gt;Meaning&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;https://host[:port]&lt;/code&gt; the clients use: https only, no path, query, fragment or user. The proof is bound to this origin plus &lt;code&gt;/api/v1/enroll&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_FILE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;the signed list, a file&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_KEYS_FILE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;the public keys allowed to sign it&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_AUDIENCE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;the audience the list is signed for&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Optional:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Setting&lt;/th&gt;
+&lt;th&gt;Meaning&lt;/th&gt;
+&lt;th&gt;Default&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_MIN_VERSION&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;the &lt;strong&gt;version floor&lt;/strong&gt;, 0 to 2^53-1&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_REFRESH&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;how often the list and the keys file are re-read, &lt;code&gt;1s&lt;/code&gt; to &lt;code&gt;60s&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;60s&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;pending requests kept in memory, 1 to 100000&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;256&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;MAX_PEERS_PER_MACHINE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;peers one machine may hold, 1 to 1000&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;5&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;enrolled peers (WireGuard keys) one identity may hold; the same value also caps the pending entries of one identity. It applies in every mode&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;5&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;The discovery document carries &lt;code&gt;device_approval&lt;/code&gt; with the mode and
+&lt;code&gt;alg: [&amp;quot;ES256&amp;quot;]&lt;/code&gt; whenever the mode is not &lt;code&gt;off&lt;/code&gt;, so a client knows what to
+send. A client older than the one that implements the proof gets
+&lt;code&gt;device_proof_required&lt;/code&gt; in &lt;code&gt;required&lt;/code&gt; mode.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;The proof is bound to &lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt;. A reverse proxy that rewrites
+the host or the path is &lt;strong&gt;not supported&lt;/strong&gt;.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="the-signing-key-and-the-keys-file"&gt;The signing key and the keys file&lt;span class="hx:absolute hx:-mt-20" id="the-signing-key-and-the-keys-file"&gt;&lt;/span&gt;
+&lt;a href="#the-signing-key-and-the-keys-file" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Create the signing key &lt;strong&gt;once, offline&lt;/strong&gt;, on a machine that is not a server:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;go build ./cmd/claimward-devices
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;claimward-devices keygen --out signing.key&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copy code"
+aria-label="Copy code"
+data-copied-label="Copied!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;The key file has mode &lt;code&gt;0600&lt;/code&gt; and &lt;code&gt;keygen&lt;/code&gt; never overwrites one. It prints the
+&lt;code&gt;ed25519:&amp;lt;base64url&amp;gt;&lt;/code&gt; line for the &lt;strong&gt;keys file&lt;/strong&gt;, which is the same file on
+both servers (&lt;code&gt;DEVICE_LIST_KEYS_FILE&lt;/code&gt;): one key per line, &lt;code&gt;#&lt;/code&gt; comments and
+blank lines allowed, at most 64 keys and 64 KiB, no duplicates. The file must
+be &lt;strong&gt;owned by root&lt;/strong&gt; and not writable by group or others, so that the server&amp;rsquo;s
+user cannot add a key of its own; any other owner is refused, and the list never
+becomes current. It is opened without following symlinks.&lt;/p&gt;
+&lt;p&gt;The keys file is re-read at every refresh. When the set of keys changes the
+held list is verified again, and a list that is no longer verified is dropped.
+A keys file that holds &lt;strong&gt;no key&lt;/strong&gt; is an error: the servers log it and keep the
+previous keys.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;claimward-devices&lt;/code&gt; is not part of the container image or the deploy files.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="approving-a-machine"&gt;Approving a machine&lt;span class="hx:absolute hx:-mt-20" id="approving-a-machine"&gt;&lt;/span&gt;
+&lt;a href="#approving-a-machine" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;The administrator compares the &lt;strong&gt;fingerprint&lt;/strong&gt; read on the machine itself with
+the one in the request, then signs. The short form is &lt;code&gt;CW-XXXXX-XXXXX-XXXXX-XXXXX&lt;/code&gt;
+(the first 100 bits of the key&amp;rsquo;s hash, in base32: letters A-Z and digits 2-7);
+the full form is the SHA-256 of the 65-byte uncompressed point, as 64 hex
+characters. Both are accepted; the short form may drop its dashes but keeps the
+&lt;code&gt;CW&lt;/code&gt; prefix.&lt;/p&gt;
+&lt;p&gt;The &lt;strong&gt;first&lt;/strong&gt; approval creates the list, so it takes &lt;code&gt;--new&lt;/code&gt; (the file must not
+exist); every later one omits it:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;claimward-devices --list devices.jwt --signing-key signing.key &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --audience claimward.example.org &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; approve --new --request laptop.request &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --subject &lt;span class="s2"&gt;&amp;#34;https://idp.example.org#4f2a&amp;#34;&lt;/span&gt; &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --fingerprint CW-K7QF2-5XM4T-B3HLA-ZP6RD &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --label &lt;span class="s2"&gt;&amp;#34;Alice&amp;#39;s laptop&amp;#34;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copy code"
+aria-label="Copy code"
+data-copied-label="Copied!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;A subject is the &lt;code&gt;issuer#sub&lt;/code&gt; of the identity. The log line does not carry it:
+ask the user, or read it from the identity provider.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Command&lt;/th&gt;
+&lt;th&gt;Effect&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;keygen --out &amp;lt;file&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;a new signing key and its keys-file line&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approve&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;adds a machine. Exactly one of &lt;code&gt;--request &amp;lt;file&amp;gt;&lt;/code&gt; (the request exported by the client) or &lt;code&gt;--key &amp;lt;jwk file&amp;gt;&lt;/code&gt;; exactly one of &lt;code&gt;--subject issuer#sub&lt;/code&gt; (repeatable) or &lt;code&gt;--any-user&lt;/code&gt;. Also &lt;code&gt;--fingerprint&lt;/code&gt; (a check, not a source), &lt;code&gt;--label&lt;/code&gt;, &lt;code&gt;--protection&lt;/code&gt; (required with &lt;code&gt;--key&lt;/code&gt;), &lt;code&gt;--exp&lt;/code&gt; (RFC 3339), &lt;code&gt;--approved-by&lt;/code&gt;, &lt;code&gt;--validity&lt;/code&gt;, &lt;code&gt;--replace&lt;/code&gt;, &lt;code&gt;--reinstate&lt;/code&gt;, &lt;code&gt;--new&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;revoke &amp;lt;fingerprint&amp;gt; --reason &amp;lt;text&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;revokes a machine&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;sign&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;renews the list: same version and entries, later &lt;code&gt;iat&lt;/code&gt; and &lt;code&gt;exp&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;show&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;verifies the list and prints its status. Needs &lt;code&gt;--list&lt;/code&gt; and &lt;code&gt;--audience&lt;/code&gt;; &lt;code&gt;--keys&lt;/code&gt; checks it against a keys file&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;The persistent flags are &lt;code&gt;--list&lt;/code&gt;, &lt;code&gt;--signing-key&lt;/code&gt;, &lt;code&gt;--audience&lt;/code&gt; and &lt;code&gt;--keys&lt;/code&gt;.
+After a signing-key change, &lt;code&gt;approve&lt;/code&gt;, &lt;code&gt;revoke&lt;/code&gt; and &lt;code&gt;sign&lt;/code&gt; need &lt;code&gt;--keys&lt;/code&gt; too (a
+root-owned file holding the old and the new key), or the held list does not
+verify. The list file is replaced atomically, under a lock. A request file is
+at most 8 KiB.&lt;/p&gt;
+&lt;p&gt;Every change &lt;strong&gt;signs a new version&lt;/strong&gt; of the list. A list is a compact JWS
+(&lt;a href="https://www.rfc-editor.org/rfc/rfc7515" target="_blank" rel="noopener"&gt;RFC 7515&lt;/a&gt;), &lt;code&gt;typ&lt;/code&gt; &lt;code&gt;claimward-devices+jwt&lt;/code&gt;,
+&lt;code&gt;alg&lt;/code&gt; &lt;code&gt;EdDSA&lt;/code&gt;.&lt;/p&gt;
+&lt;h3 data-hextra-search-id="copy-the-list-to-both-servers"&gt;Copy the list to both servers&lt;span class="hx:absolute hx:-mt-20" id="copy-the-list-to-both-servers"&gt;&lt;/span&gt;
+&lt;a href="#copy-the-list-to-both-servers" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;Signing happens offline: &lt;strong&gt;copy the list file to each of the two servers&lt;/strong&gt;
+(&lt;code&gt;DEVICE_LIST_FILE&lt;/code&gt;), under a temporary name and then renamed. Each server picks
+it up at its next refresh, so a change takes effect everywhere within the time
+to sign and copy, plus at most &lt;strong&gt;60 seconds&lt;/strong&gt; (&lt;code&gt;DEVICE_LIST_REFRESH&lt;/code&gt;, set lower
+to shorten it).&lt;/p&gt;
+&lt;p&gt;A server accepts a list only if its &lt;code&gt;(version, iat)&lt;/code&gt; pair is greater than or
+equal to the one it holds.&lt;/p&gt;
+&lt;h3 data-hextra-search-id="validity"&gt;Validity&lt;span class="hx:absolute hx:-mt-20" id="validity"&gt;&lt;/span&gt;
+&lt;a href="#validity" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;A list is valid 30 days by default (&lt;code&gt;--validity&lt;/code&gt;), 31 days at most. The server
+logs a warning &lt;strong&gt;7 days before expiry&lt;/strong&gt;. Run &lt;code&gt;claimward-devices sign&lt;/code&gt; and copy
+the file well before: past its &lt;code&gt;exp&lt;/code&gt;, every server is fail closed (below). A
+failed reload keeps the last good list until its own &lt;code&gt;exp&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;An entry may carry its own &lt;code&gt;--exp&lt;/code&gt;. When it passes, the machine gets
+&lt;code&gt;device_not_approved&lt;/code&gt; and is recorded as pending again.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="revocation-and-the-version-floor"&gt;Revocation and the version floor&lt;span class="hx:absolute hx:-mt-20" id="revocation-and-the-version-floor"&gt;&lt;/span&gt;
+&lt;a href="#revocation-and-the-version-floor" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;revoke&lt;/code&gt; signs a new list with the machine marked revoked, and the servers
+sweep: on an accepted list they remove the peers whose machine is no longer
+approved, and a gRPC &lt;code&gt;Watch&lt;/code&gt; ends with &lt;code&gt;PermissionDenied&lt;/code&gt;. &lt;strong&gt;The latency is the
+time to sign and copy, plus at most 60 seconds.&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;A revoked machine is kept as a tombstone. To bring it back, &lt;code&gt;approve&lt;/code&gt; needs
+&lt;code&gt;--reinstate&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;An older list that was already signed would still verify, so a change that
+&lt;strong&gt;removes or narrows access&lt;/strong&gt; also needs the &lt;strong&gt;version floor&lt;/strong&gt;. The tool prints
+the value and the order to follow:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;DEVICE_LIST_MIN_VERSION=&amp;lt;n&amp;gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copy code"
+aria-label="Copy code"
+data-copied-label="Copied!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ol&gt;
+&lt;li&gt;copy the new list to &lt;strong&gt;every&lt;/strong&gt; server;&lt;/li&gt;
+&lt;li&gt;then set &lt;code&gt;DEVICE_LIST_MIN_VERSION=&amp;lt;n&amp;gt;&lt;/code&gt; on each and restart.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;A floor above the version of the file on disk makes the server fail closed (the
+server still starts), so the order matters. A floor needs a restart, and on
+OpenBSD the parent process removes the peers it added when the server
+restarts: &lt;strong&gt;deploy one server at a time&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="rotating-the-signing-key"&gt;Rotating the signing key&lt;span class="hx:absolute hx:-mt-20" id="rotating-the-signing-key"&gt;&lt;/span&gt;
+&lt;a href="#rotating-the-signing-key" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Routine rotation:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;add the new public key to the keys file of &lt;strong&gt;both&lt;/strong&gt; servers (the old one
+stays);&lt;/li&gt;
+&lt;li&gt;sign the list with the new key, with &lt;code&gt;sign --signing-key new.key --keys &amp;lt;a root-owned file holding both keys&amp;gt;&lt;/code&gt;, and copy it;&lt;/li&gt;
+&lt;li&gt;remove the old key from the keys files.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;If the signing key is &lt;strong&gt;compromised&lt;/strong&gt;, never just delete it: a keys file with no
+key is ignored and the servers would keep trusting the stolen key. Instead:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;prepare a keys file that holds the new key and &lt;strong&gt;not&lt;/strong&gt; the stolen one, and
+the list signed by the new key (sign with &lt;code&gt;--keys&lt;/code&gt; naming a local root-owned
+file that holds both keys, so the held list still verifies);&lt;/li&gt;
+&lt;li&gt;put the keys file and the list on both servers at the same moment: one
+reload swaps both.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Until the new list arrives the servers are fail closed (below), and every tunnel
+drops at its next heartbeat, so have the files ready before you start.&lt;/p&gt;
+&lt;p&gt;The &lt;strong&gt;machine key never rotates&lt;/strong&gt;. A new key is a new fingerprint and needs a
+new approval, and a reinstalled machine is a new machine.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="rolling-it-out"&gt;Rolling it out&lt;span class="hx:absolute hx:-mt-20" id="rolling-it-out"&gt;&lt;/span&gt;
+&lt;a href="#rolling-it-out" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;off&lt;/code&gt;&lt;/strong&gt; (the default): deploy the version that has device approval, create
+the signing key and the first list, and copy both the list and the keys file
+to &lt;strong&gt;each&lt;/strong&gt; server. Nothing changes. Do not go further until a released client
+sends proofs.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;report&lt;/code&gt;&lt;/strong&gt;: set the four mandatory settings. Users enroll as before and the
+server logs &lt;code&gt;would refuse&lt;/code&gt; and records the pending machines. Approve them with
+&lt;code&gt;claimward-devices&lt;/code&gt; and copy the list. Watch the log until no &lt;code&gt;would refuse&lt;/code&gt;
+is left for a machine that should work.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;required&lt;/code&gt;&lt;/strong&gt;: switch the mode, one server at a time. Peers enrolled earlier
+without a machine key get &lt;code&gt;404 not_enrolled&lt;/code&gt; and enroll again.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Pending entries expire after 7 days (counted from the last attempt) and are lost
+at a restart. The store holds &lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt; entries: when it is full, the
+single oldest entry that is more than one hour old is evicted, and a request
+that finds no room gets &lt;code&gt;429 too_many_pending&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="failing-closed"&gt;Failing closed&lt;span class="hx:absolute hx:-mt-20" id="failing-closed"&gt;&lt;/span&gt;
+&lt;a href="#failing-closed" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;In &lt;code&gt;required&lt;/code&gt; mode a list that is &lt;strong&gt;missing, expired, invalid or below the
+floor&lt;/strong&gt; gives &lt;code&gt;503 device_list_unavailable&lt;/code&gt; to new enrollments, &lt;strong&gt;and every live
+tunnel is cut&lt;/strong&gt;: at its next heartbeat each peer gets &lt;code&gt;404 not_enrolled&lt;/code&gt; and is
+removed, its route stream ends, and it cannot enroll again until a current list
+arrives. The server &lt;strong&gt;starts&lt;/strong&gt; anyway, so the list can be repaired. A list that
+cannot be reloaded is kept until its own &lt;code&gt;exp&lt;/code&gt;. One missed signature therefore
+takes &lt;strong&gt;both&lt;/strong&gt; servers down for &lt;strong&gt;every user&lt;/strong&gt;, existing tunnels included, as
+soon as the list expires.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="troubleshooting-by-error-code"&gt;Troubleshooting by error code&lt;span class="hx:absolute hx:-mt-20" id="troubleshooting-by-error-code"&gt;&lt;/span&gt;
+&lt;a href="#troubleshooting-by-error-code" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Status&lt;/th&gt;
+&lt;th&gt;Code&lt;/th&gt;
+&lt;th&gt;Meaning and remedy&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;401&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;use_device_nonce&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The proof has no nonce, or a stale or unknown one (valid 120 s). The client retries once with the &lt;code&gt;Claimward-Device-Nonce&lt;/code&gt; header. Seen only by clients; a loop means a clock or proxy problem&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_proof_required&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;An old client sent no &lt;code&gt;Claimward-Device-Proof&lt;/code&gt;. Update the client&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;invalid_device_proof&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The proof does not verify: wrong origin (check &lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt; and any proxy), wrong method, URL, WireGuard key, token or time, damaged request&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_not_approved&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The machine is not on the list, or its entry has expired. It is recorded as pending: approve it&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_revoked&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The machine was revoked. &lt;code&gt;approve --reinstate&lt;/code&gt; after checking why&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_not_for_identity&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The machine is approved, but not for this user. Add the &lt;code&gt;--subject&lt;/code&gt; or use &lt;code&gt;--any-user&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_protection_mismatch&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The key protection the machine declares is not the one approved (&lt;code&gt;--protection&lt;/code&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;429&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;too_many_pending&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The pending store is full, or one identity has reached its pending cap (&lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt;). Approve or wait, or raise &lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt; for the first case&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;429&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;too_many_devices&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;A cap was reached: &lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt; for the identity or &lt;code&gt;MAX_PEERS_PER_MACHINE&lt;/code&gt; for the machine. One code for both&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;503&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_list_unavailable&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;The list is missing, expired, invalid or below &lt;code&gt;DEVICE_LIST_MIN_VERSION&lt;/code&gt;. Run &lt;code&gt;claimward-devices --list &amp;lt;list&amp;gt; --audience &amp;lt;audience&amp;gt; show --keys &amp;lt;keys file&amp;gt;&lt;/code&gt;, then re-sign and copy&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;In &lt;code&gt;report&lt;/code&gt; mode none of these refuses anyone: they appear in the log as
+&lt;code&gt;would refuse&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="security-notes"&gt;Security notes&lt;span class="hx:absolute hx:-mt-20" id="security-notes"&gt;&lt;/span&gt;
+&lt;a href="#security-notes" class="subheading-anchor" aria-label="Permalink for this section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Approval certifies a machine, not its software.&lt;/strong&gt; There is no attestation.
+The trust anchor is the administrator comparing the fingerprint &lt;strong&gt;read on the
+machine itself&lt;/strong&gt;, through a channel the requester does not control. Never
+approve a fingerprint sent by the user in a message.&lt;/li&gt;
+&lt;li&gt;A &lt;strong&gt;software key&lt;/strong&gt; (&lt;code&gt;protection: software&lt;/code&gt;) can be copied by root on that
+machine. The &lt;code&gt;protection&lt;/code&gt; value is &lt;strong&gt;declared by the client&lt;/strong&gt;: it is a
+consistency check, not a security boundary.&lt;/li&gt;
+&lt;li&gt;The WireGuard key of a machine remains copyable until the planned client
+change that binds it to the machine key.&lt;/li&gt;
+&lt;li&gt;A server holds &lt;strong&gt;no signing key&lt;/strong&gt;, and the keys file is root-owned so that a
+compromised server cannot add one. A compromised signing key, though, can
+plant a list for at most 31 days: protect it as the root of the system,
+offline, and rotate it as above.&lt;/li&gt;
+&lt;li&gt;A &lt;strong&gt;lost machine&lt;/strong&gt;: revoke it &lt;strong&gt;and&lt;/strong&gt; end the user&amp;rsquo;s sessions at the identity
+provider.&lt;/li&gt;
+&lt;li&gt;Fingerprints and subjects are the only identifiers in the list; it holds no
+secret, but it names who may connect.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The design and its threat model are in
+&lt;a href="https://github.com/claimward/claimward-vpn-server/blob/main/docs/design/device-approval.md" target="_blank" rel="noopener"&gt;&lt;code&gt;docs/design/device-approval.md&lt;/code&gt;&lt;/a&gt;
+of the server repository, and the settings in its README. For the other half
+of trust, see &lt;a href="https://claimward.github.io/docs/dev/server-approval/"&gt;Server approval&lt;/a&gt;, which is
+the client&amp;rsquo;s decision about a server. See also &lt;a href="https://claimward.github.io/docs/dev/operations/"&gt;Operations&lt;/a&gt;.&lt;/p&gt;</description></item></channel></rss>
