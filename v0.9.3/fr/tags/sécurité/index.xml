@@ -1,0 +1,687 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Sécurité</title><link>https://claimward.github.io/docs/v0.9.3/fr/tags/s%C3%A9curit%C3%A9/</link><description>Recent content in Sécurité on Claimward</description><generator>Hugo -- gohugo.io</generator><language>fr</language><atom:link href="https://claimward.github.io/docs/v0.9.3/fr/tags/s%C3%A9curit%C3%A9/index.xml" rel="self" type="application/rss+xml"/><item><title>Helper privilégié</title><link>https://claimward.github.io/docs/v0.9.3/fr/components/helper/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/v0.9.3/fr/components/helper/</guid><description>
+&lt;p&gt;Chaque application dispose d&amp;rsquo;un &lt;strong&gt;helper privilégié&lt;/strong&gt; : un LaunchDaemon root sur macOS, un service
+systemd sur Linux, le service &lt;strong&gt;ClaimwardHelper&lt;/strong&gt; (LocalSystem) sur Windows. C&amp;rsquo;est
+le seul processus privilégié de l&amp;rsquo;application. Les trois partagent le même code,
+&lt;code&gt;pkg/helper&lt;/code&gt; de &lt;a href="https://github.com/claimward/claimward-vpn-client" target="_blank" rel="noopener"&gt;claimward-vpn-client&lt;/a&gt; ;
+chaque application ne fournit qu&amp;rsquo;un &lt;code&gt;main&lt;/code&gt; qui charge la configuration et se met à l&amp;rsquo;écoute.&lt;/p&gt;
+&lt;p&gt;Le helper assure la communication avec le serveur en plus du tunnel : il s&amp;rsquo;enrôle,
+monte le tunnel et surveille les envois de routes. Sur macOS, la protection de la vie privée
+« Réseau local » empêche une application non privilégiée de joindre un serveur du réseau local, et root en est
+exempté ; les autres plateformes suivent le même chemin pour que les trois applications se comportent
+de la même façon.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="the-socket-protocol"&gt;Le protocole de socket&lt;span class="hx:absolute hx:-mt-20" id="the-socket-protocol"&gt;&lt;/span&gt;
+&lt;a href="#the-socket-protocol" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Une requête JSON par connexion, une réponse JSON (&lt;code&gt;pkg/hproto&lt;/code&gt;) :&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Action&lt;/th&gt;
+&lt;th&gt;Ce que fait le helper&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;connect&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;s&amp;rsquo;enrôle auprès du serveur nommé dans la requête, si sa configuration l&amp;rsquo;autorise, avec le bearer, la clé privée, le nom d&amp;rsquo;appareil et le locataire fournis ; monte le tunnel ; surveille le RouteService&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;tenants&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;demande au serveur à quels locataires le bearer peut se connecter&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;down&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;démonte le tunnel : celui du serveur nommé ou, sans serveur, ceux de l&amp;rsquo;appelant (voir &lt;a href="#whose-tunnels"&gt;À qui sont les tunnels&lt;/a&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;status&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;pour chacun des tunnels de l&amp;rsquo;appelant : l&amp;rsquo;interface, l&amp;rsquo;adresse, le locataire et, depuis v0.12.0, ses données en direct (voir plus bas)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approve&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;depuis v0.11.0 : approuve le serveur nommé dans la requête, si le système d&amp;rsquo;exploitation y consent (voir &lt;a href="../../server-approval/"&gt;Approbation des serveurs&lt;/a&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;revoke&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;retire un serveur des serveurs approuvés&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approved&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;liste les serveurs approuvés&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Depuis v0.11.0, le helper tient &lt;strong&gt;un tunnel par serveur&lt;/strong&gt;, chacun sur sa propre
+interface, nommée d&amp;rsquo;après l&amp;rsquo;URL du serveur : sous Windows, l&amp;rsquo;adaptateur ne s&amp;rsquo;appelle plus
+&lt;code&gt;Claimward&lt;/code&gt; mais &lt;code&gt;Claimward &amp;lt;hôte&amp;gt; &amp;lt;6 hex&amp;gt;&lt;/code&gt; (un &lt;strong&gt;changement incompatible&lt;/strong&gt; pour tout ce
+qui cherchait l&amp;rsquo;adaptateur sous son ancien nom).&lt;/p&gt;
+&lt;h2 data-hextra-search-id="ce-que-status-rapporte-par-tunnel"&gt;Ce que &lt;code&gt;status&lt;/code&gt; rapporte par tunnel&lt;span class="hx:absolute hx:-mt-20" id="ce-que-status-rapporte-par-tunnel"&gt;&lt;/span&gt;
+&lt;a href="#ce-que-status-rapporte-par-tunnel" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis v0.12.0, chaque tunnel de la réponse porte, en lecture seule, ce qu&amp;rsquo;un
+panneau de détail affiche (les champs vides sont omis) :&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Champ&lt;/th&gt;
+&lt;th&gt;Sens&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;interface&lt;/code&gt;, &lt;code&gt;assigned_ip&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;le nom de l&amp;rsquo;interface et l&amp;rsquo;adresse, séparément&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;endpoint&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;le &lt;code&gt;hôte:port&lt;/code&gt; du pair, tel que l&amp;rsquo;appareil le tient maintenant&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;allowed_ips&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;les CIDR routés dans le tunnel (ils suivent une poussée de routes)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;dns&lt;/code&gt;, &lt;code&gt;mtu&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;les serveurs DNS attribués par le serveur, et le MTU de l&amp;rsquo;interface&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;rx_bytes&lt;/code&gt;, &lt;code&gt;tx_bytes&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;octets que l&amp;rsquo;appareil a reçus du pair et lui a envoyés depuis l&amp;rsquo;ouverture du tunnel&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;last_handshake&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;la dernière poignée de main achevée (absent tant qu&amp;rsquo;il n&amp;rsquo;y en a pas eu)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Les valeurs en direct sont lues sur l&amp;rsquo;appareil WireGuard lui-même (l&amp;rsquo;opération
+&lt;code&gt;get&lt;/code&gt; de l&amp;rsquo;UAPI multiplateforme) : un point d&amp;rsquo;accès qui change ou une nouvelle
+route se voient aussitôt ; si l&amp;rsquo;appareil ne peut pas être lu, ce sont les
+valeurs de l&amp;rsquo;inscription qui sont rapportées et les compteurs restent à zéro.
+La réponse ne contient jamais de clé ni de jeton. Depuis v0.12.1, &lt;code&gt;status&lt;/code&gt; ne
+liste que les tunnels de l&amp;rsquo;appelant (section suivante). Les applications
+l&amp;rsquo;interrogent une fois par seconde tant qu&amp;rsquo;un panneau de détail est ouvert.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="whose-tunnels"&gt;À qui sont les tunnels&lt;span class="hx:absolute hx:-mt-20" id="whose-tunnels"&gt;&lt;/span&gt;
+&lt;a href="#whose-tunnels" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis v0.12.1, un tunnel appartient à l&amp;rsquo;utilisateur qui l&amp;rsquo;a monté, et &lt;code&gt;status&lt;/code&gt;
+(avec ses &lt;code&gt;last_errors&lt;/code&gt;) ne montre à un appelant que ses propres tunnels. Sur une
+machine partagée, un utilisateur ne voit plus le point d&amp;rsquo;accès, les routes,
+l&amp;rsquo;adresse ni les compteurs d&amp;rsquo;un autre.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Le propriétaire est lu auprès du noyau, jamais dans la requête.&lt;/strong&gt; Au
+&lt;code&gt;connect&lt;/code&gt;, le helper demande au système d&amp;rsquo;exploitation qui se trouve au bout de
+la connexion : l&amp;rsquo;uid (&lt;code&gt;SO_PEERCRED&lt;/code&gt; sous Linux, &lt;code&gt;LOCAL_PEERCRED&lt;/code&gt; sous macOS et
+FreeBSD) ou, sous Windows, le SID utilisateur du jeton du processus appelant.
+Aucun champ d&amp;rsquo;une requête ne peut désigner un propriétaire.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;root voit et fait tout&lt;/strong&gt;, ainsi que SYSTEM, un administrateur élevé et tout
+appelant de la socket élevée sous Windows.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Agir sur le tunnel d&amp;rsquo;un autre est refusé :&lt;/strong&gt; &lt;code&gt;down&lt;/code&gt; d&amp;rsquo;un serveur nommé,
+&lt;code&gt;renew&lt;/code&gt;, &lt;code&gt;revoke&lt;/code&gt; et un &lt;code&gt;connect&lt;/code&gt; qui le remplacerait répondent par l&amp;rsquo;&lt;code&gt;error_code&lt;/code&gt;
+&lt;code&gt;tunnel_not_owned&lt;/code&gt;. &lt;code&gt;down&lt;/code&gt; sans serveur démonte les tunnels de l&amp;rsquo;appelant. Un
+&lt;code&gt;connect&lt;/code&gt; refusé ne demande rien au serveur.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Un appelant que le système ne sait pas identifier est refusé&lt;/strong&gt; (depuis
+v0.12.2 ; v0.12.1 les regroupait). Toute action, &lt;code&gt;connect&lt;/code&gt;, &lt;code&gt;down&lt;/code&gt; et &lt;code&gt;status&lt;/code&gt;
+compris, répond par l&amp;rsquo;&lt;code&gt;error_code&lt;/code&gt; &lt;code&gt;caller_not_identified&lt;/code&gt; : le helper échoue
+en fermant. Cela arrive sous un Windows qui ne répond pas à la question du
+processus pair, et sur une plateforme sans appel d&amp;rsquo;identification du pair.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Limite :&lt;/strong&gt; un &lt;code&gt;connect&lt;/code&gt; exclusif refusé parce qu&amp;rsquo;un autre tunnel tient la
+machine nomme encore ce serveur (&lt;code&gt;blocked_by&lt;/code&gt;), l&amp;rsquo;exclusivité étant valable pour
+toute la machine.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Le format sur le fil est inchangé : aucun champ n&amp;rsquo;a été ajouté, les applications
+construites pour v0.12.0 fonctionnent donc telles quelles.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="bounded-by-its-own-configuration"&gt;Borné par sa propre configuration&lt;span class="hx:absolute hx:-mt-20" id="bounded-by-its-own-configuration"&gt;&lt;/span&gt;
+&lt;a href="#bounded-by-its-own-configuration" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Tout processus capable d&amp;rsquo;atteindre la socket du helper peut le faire agir ; ce qu&amp;rsquo;il
+fait est donc borné par &lt;strong&gt;sa propre&lt;/strong&gt; configuration, jamais par la requête :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Il ne s&amp;rsquo;enrôle qu&amp;rsquo;auprès d&amp;rsquo;un serveur que nomme sa configuration, ou qui a été
+approuvé avec le consentement du système.&lt;/strong&gt; Un helper qui
+prendrait le serveur dans la requête laisserait n&amp;rsquo;importe quel processus local le diriger vers
+un serveur de son choix, répondant avec des routes pour &lt;code&gt;0.0.0.0/0&lt;/code&gt; : chaque paquet de
+la machine, envoyé là où ce processus l&amp;rsquo;aurait décidé. L&amp;rsquo;approbation est l&amp;rsquo;invite du
+système d&amp;rsquo;exploitation lui-même (Authorization Services sur macOS, polkit sur Linux, une
+seconde socket élevée sous Windows), jamais un champ de la requête : voir
+&lt;a href="../../server-approval/"&gt;Approbation des serveurs&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Il n&amp;rsquo;accepte aucune configuration de tunnel venant d&amp;rsquo;une requête.&lt;/strong&gt; Le tunnel est ce que ce
+serveur a répondu lors de l&amp;rsquo;enrôlement. Les anciennes actions &lt;code&gt;up&lt;/code&gt; et &lt;code&gt;update-routes&lt;/code&gt;,
+qui en acceptaient une, ont disparu.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Sa configuration doit appartenir à root&lt;/strong&gt; (à SYSTEM ou aux Administrateurs sur
+Windows) &lt;strong&gt;et n&amp;rsquo;être modifiable par personne d&amp;rsquo;autre&lt;/strong&gt;, sinon le helper ne démarre pas :
+celui qui l&amp;rsquo;écrit choisit les serveurs de confiance.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-json" data-lang="json"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;servers&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="s2"&gt;&amp;#34;https://vpn.example.org&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;],&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;group&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;claimward&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;socket&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;/var/run/claimward-helper.sock&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Clé&lt;/th&gt;
+&lt;th&gt;&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;servers&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;facultatif depuis v0.11.0 : les serveurs pré-approuvés par l&amp;rsquo;administrateur (comparaison sans &lt;code&gt;/&lt;/code&gt; final) ; les autres demandent une approbation&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approvals&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;facultatif : où sont gardés les serveurs approuvés (le défaut par plateforme est dans &lt;a href="../../server-approval/"&gt;Approbation des serveurs&lt;/a&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;group&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;qui peut utiliser la socket en plus de root : &lt;code&gt;admin&lt;/code&gt; sur macOS, &lt;code&gt;claimward&lt;/code&gt; sur Linux, &lt;code&gt;Claimward Users&lt;/code&gt; sur Windows par défaut&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;socket&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/var/run/claimward-helper.sock&lt;/code&gt; par défaut, &lt;code&gt;C:\ProgramData\Claimward\helper.sock&lt;/code&gt; sur Windows&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Plateforme&lt;/th&gt;
+&lt;th&gt;&lt;code&gt;helper.json&lt;/code&gt;&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;macOS&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Linux&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/etc/claimward/helper.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Windows&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;C:\ProgramData\Claimward\helper.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 data-hextra-search-id="the-socket-macos-and-linux"&gt;La socket : macOS et Linux&lt;span class="hx:absolute hx:-mt-20" id="the-socket-macos-and-linux"&gt;&lt;/span&gt;
+&lt;a href="#the-socket-macos-and-linux" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;La socket est en &lt;strong&gt;&lt;code&gt;0660&lt;/code&gt;&lt;/strong&gt;, appartenant à root et au groupe du helper. Elle est créée
+avec un umask restrictif, de sorte qu&amp;rsquo;elle n&amp;rsquo;existe jamais avec un mode plus large, dans un répertoire
+que seul root peut modifier (le helper refuse un répertoire que quelqu&amp;rsquo;un d&amp;rsquo;autre pourrait modifier, puisque cette personne
+pourrait remplacer la socket par la sienne et recevoir le bearer de l&amp;rsquo;application). La
+socket de l&amp;rsquo;ancien helper était en &lt;code&gt;0666&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="the-socket-windows"&gt;La socket : Windows&lt;span class="hx:absolute hx:-mt-20" id="the-socket-windows"&gt;&lt;/span&gt;
+&lt;a href="#the-socket-windows" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Sur Windows, les mêmes règles prennent la forme d&amp;rsquo;ACL, que le helper pose et relit
+lui-même plutôt que de compter sur un installateur pour l&amp;rsquo;avoir fait :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;le répertoire de la socket, &lt;code&gt;C:\ProgramData\Claimward&lt;/code&gt;, reçoit une DACL &lt;strong&gt;protégée&lt;/strong&gt;
+(rien n&amp;rsquo;est hérité de ProgramData, qui permet à tout utilisateur d&amp;rsquo;y créer des fichiers) :
+SYSTEM et Administrateurs en contrôle total, le groupe de la socket autorisé
+à le lister et à le traverser, rien de plus. Il est créé portant déjà cette
+DACL, et un répertoire qui est une jonction ou un lien est refusé ;&lt;/li&gt;
+&lt;li&gt;la socket reçoit sa propre DACL : SYSTEM, Administrateurs, et le groupe autorisé
+à se connecter (lecture/écriture) ;&lt;/li&gt;
+&lt;li&gt;le groupe est le groupe local &lt;strong&gt;&lt;code&gt;Claimward Users&lt;/code&gt;&lt;/strong&gt;, que l&amp;rsquo;installateur
+crée. S&amp;rsquo;il n&amp;rsquo;existe pas, la socket est ouverte à &lt;strong&gt;INTERACTIVE&lt;/strong&gt;
+(toute personne connectée à la machine, en console ou par Bureau à distance) et le
+helper consigne qu&amp;rsquo;il l&amp;rsquo;a fait ;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;helper.json&lt;/code&gt; doit &lt;strong&gt;appartenir à SYSTEM ou aux Administrateurs, et n&amp;rsquo;être modifiable par
+personne d&amp;rsquo;autre&lt;/strong&gt; : le helper lit le propriétaire et la DACL du fichier et refuse toute
+entrée d&amp;rsquo;autorisation accordant l&amp;rsquo;écriture, l&amp;rsquo;ajout, la suppression, &lt;code&gt;WRITE_DAC&lt;/code&gt;, &lt;code&gt;WRITE_OWNER&lt;/code&gt; ou
+l&amp;rsquo;écriture/tous droits génériques à un autre SID, ainsi qu&amp;rsquo;une DACL nulle.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Les règles (&lt;code&gt;pkg/helper/acl.go&lt;/code&gt;) sont des fonctions pures, testées sur toutes les plateformes ;
+le job de CI Windows les applique à de vrais fichiers et les relit.&lt;/p&gt;
+&lt;p&gt;L&amp;rsquo;approbation a sous Windows une &lt;strong&gt;seconde socket&lt;/strong&gt;, &lt;code&gt;C:\ProgramData\Claimward\approve.sock&lt;/code&gt;
+(&lt;code&gt;helper.ListenElevated&lt;/code&gt;, servie par &lt;code&gt;Server.ServeElevated&lt;/code&gt;), dont l&amp;rsquo;ACL ne nomme que SYSTEM et
+les Administrateurs : un utilisateur standard ne peut s&amp;rsquo;y connecter sans élévation UAC, et
+seul compte un &lt;code&gt;approve&lt;/code&gt; arrivé par là. L&amp;rsquo;application l&amp;rsquo;atteint par
+&lt;code&gt;Client.ElevatedSocketPath&lt;/code&gt; et &lt;code&gt;ApproveElevated&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="packaging-the-polkit-policy"&gt;Livrer la politique polkit (Linux)&lt;span class="hx:absolute hx:-mt-20" id="packaging-the-polkit-policy"&gt;&lt;/span&gt;
+&lt;a href="#packaging-the-polkit-policy" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Le paquet Linux installe &lt;code&gt;packaging/polkit/com.claimward.helper.approve-server.policy&lt;/code&gt;
+du dépôt du client dans &lt;code&gt;/usr/share/polkit-1/actions/&lt;/code&gt;. Sans elle, polkit ne connaît pas
+l&amp;rsquo;action et toute approbation est refusée.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="route-watches-over-tls"&gt;Surveillance des routes sur TLS&lt;span class="hx:absolute hx:-mt-20" id="route-watches-over-tls"&gt;&lt;/span&gt;
+&lt;a href="#route-watches-over-tls" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Une surveillance des routes transporte le jeton porteur ; &lt;code&gt;pkg/routeclient&lt;/code&gt; l&amp;rsquo;exécute donc sur
+&lt;strong&gt;TLS&lt;/strong&gt;, vérifié par rapport aux autorités racines du système, sauf vers une adresse de boucle locale.
+Face à un serveur dont le RouteService n&amp;rsquo;est pas en TLS, la négociation échoue avant l&amp;rsquo;envoi du
+jeton, et le tunnel reste monté sans mises à jour des routes en direct.&lt;/p&gt;
+&lt;p&gt;L&amp;rsquo;arrêt du helper démonte le tunnel.&lt;/p&gt;</description></item><item><title>Approbation des appareils</title><link>https://claimward.github.io/docs/v0.9.3/fr/device-approval/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/v0.9.3/fr/device-approval/</guid><description>
+&lt;p&gt;Par défaut, un utilisateur qui s&amp;rsquo;authentifie auprès du fournisseur d&amp;rsquo;identité
+peut enrôler n&amp;rsquo;importe quelle machine. Avec l&amp;rsquo;&lt;strong&gt;approbation des appareils&lt;/strong&gt;
+(&lt;em&gt;device approval&lt;/em&gt;), le serveur demande en plus de quelle &lt;em&gt;machine&lt;/em&gt; il s&amp;rsquo;agit,
+et n&amp;rsquo;enrôle que les machines qu&amp;rsquo;un administrateur a approuvées, pour les
+identités que l&amp;rsquo;administrateur a nommées.&lt;/p&gt;
+&lt;p&gt;La machine prouve son identité avec une clé qui ne la quitte jamais (la &lt;strong&gt;clé de
+machine&lt;/strong&gt;, ES256). L&amp;rsquo;administrateur approuve cette clé par son
+&lt;strong&gt;empreinte&lt;/strong&gt;, dans une liste &lt;strong&gt;signée hors ligne&lt;/strong&gt; avec une clé que les
+serveurs ne détiennent jamais. Chaque serveur ne fait que vérifier la liste :
+un serveur compromis ne peut approuver aucune machine, ni pour lui-même ni pour
+l&amp;rsquo;autre serveur.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;&lt;strong&gt;Pas encore utilisable de bout en bout.&lt;/strong&gt; L&amp;rsquo;application de la règle exige un
+client qui envoie la preuve (&lt;code&gt;Claimward-Device-Proof&lt;/code&gt;) et exporte une demande
+d&amp;rsquo;approbation. Aucun claimward-vpn-client publié ne le fait encore (la v0.13.0
+ne contient que la bibliothèque de preuve et l&amp;rsquo;interface de clé). Tant qu&amp;rsquo;un tel
+client n&amp;rsquo;est pas publié, gardez &lt;code&gt;DEVICE_APPROVAL=off&lt;/code&gt; : en mode &lt;code&gt;required&lt;/code&gt;,
+chaque utilisateur recevrait &lt;code&gt;403 device_proof_required&lt;/code&gt;, et en mode &lt;code&gt;report&lt;/code&gt;
+aucune empreinte n&amp;rsquo;est enregistrée pour être approuvée.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;Les pages d&amp;rsquo;administration des demandes en attente (&lt;code&gt;/admin/api/devices&lt;/code&gt;,
+&lt;code&gt;/admin/api/devices/pending&lt;/code&gt; et la page de l&amp;rsquo;interface web) &lt;strong&gt;ne sont pas
+encore implémentées&lt;/strong&gt;. Aujourd&amp;rsquo;hui, une demande en attente se lit dans le
+journal du serveur, ou dans le fichier de demande que le client exporte, et
+s&amp;rsquo;approuve avec &lt;code&gt;claimward-devices&lt;/code&gt;. Le serveur n&amp;rsquo;a volontairement aucun point
+d&amp;rsquo;accès « approuver ».&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="les-trois-modes"&gt;Les trois modes&lt;span class="hx:absolute hx:-mt-20" id="les-trois-modes"&gt;&lt;/span&gt;
+&lt;a href="#les-trois-modes" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;DEVICE_APPROVAL&lt;/code&gt; fixe le mode. Toute valeur autre que les trois ci-dessous
+arrête le serveur au démarrage.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Mode&lt;/th&gt;
+&lt;th&gt;Ce que fait le serveur&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;off&lt;/code&gt; (par défaut)&lt;/td&gt;
+&lt;td&gt;Rien. Aucun autre réglage &lt;code&gt;DEVICE_*&lt;/code&gt; n&amp;rsquo;est lu&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;report&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Journalise &lt;code&gt;device approval (report): would refuse&lt;/code&gt; avec &lt;code&gt;code&lt;/code&gt;, &lt;code&gt;email&lt;/code&gt; et &lt;code&gt;machine&lt;/code&gt;, mais &lt;strong&gt;ne refuse personne&lt;/strong&gt;. Seules les machines inconnues, dont l&amp;rsquo;entrée a expiré ou qui ne rencontrent aucune liste sont en plus enregistrées comme en attente ; les autres refus (révoquée, mauvaise identité, protection différente, pas de preuve, pas de nonce) sont seulement journalisés&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;required&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;L&amp;rsquo;enrôlement et le heartbeat exigent une machine approuvée. Un pair enrôlé avant l&amp;rsquo;activation de l&amp;rsquo;approbation n&amp;rsquo;a pas de clé de machine et reçoit &lt;code&gt;404 not_enrolled&lt;/code&gt; à son prochain heartbeat&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;En mode &lt;code&gt;report&lt;/code&gt;, une requête sans nonce n&amp;rsquo;est pas une erreur : elle est
+journalisée comme &lt;code&gt;would refuse use_device_nonce&lt;/code&gt; et admise, mais &lt;strong&gt;aucune
+machine n&amp;rsquo;est enregistrée&lt;/strong&gt;. Une machine n&amp;rsquo;apparaît donc comme en attente qu&amp;rsquo;à
+son prochain enrôlement qui porte un nonce. Ne concluez pas d&amp;rsquo;une liste vide
+qu&amp;rsquo;il n&amp;rsquo;y a rien à approuver.&lt;/p&gt;
+&lt;p&gt;Avec &lt;code&gt;report&lt;/code&gt; ou &lt;code&gt;required&lt;/code&gt;, quatre réglages sont obligatoires :&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Réglage&lt;/th&gt;
+&lt;th&gt;Signification&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;https://hôte[:port]&lt;/code&gt; utilisé par les clients : https uniquement, sans chemin, requête, fragment ni utilisateur. La preuve est liée à cette origine plus &lt;code&gt;/api/v1/enroll&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_FILE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;la liste signée, un fichier&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_KEYS_FILE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;les clés publiques autorisées à la signer&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_AUDIENCE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;l&amp;rsquo;audience pour laquelle la liste est signée&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Facultatifs :&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Réglage&lt;/th&gt;
+&lt;th&gt;Signification&lt;/th&gt;
+&lt;th&gt;Valeur par défaut&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_MIN_VERSION&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;la &lt;strong&gt;version minimale&lt;/strong&gt;, de 0 à 2^53-1&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;0&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_LIST_REFRESH&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;fréquence de relecture de la liste et du fichier de clés, de &lt;code&gt;1s&lt;/code&gt; à &lt;code&gt;60s&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;60s&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;demandes en attente gardées en mémoire, de 1 à 100000&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;256&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;MAX_PEERS_PER_MACHINE&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;pairs qu&amp;rsquo;une machine peut détenir, de 1 à 1000&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;5&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;pairs enrôlés (clés WireGuard) qu&amp;rsquo;une identité peut détenir ; la même valeur plafonne aussi les entrées en attente d&amp;rsquo;une identité. S&amp;rsquo;applique dans tous les modes&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;5&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Le document de découverte contient &lt;code&gt;device_approval&lt;/code&gt; avec le mode et
+&lt;code&gt;alg: [&amp;quot;ES256&amp;quot;]&lt;/code&gt; dès que le mode n&amp;rsquo;est pas &lt;code&gt;off&lt;/code&gt;, de sorte qu&amp;rsquo;un client sait
+quoi envoyer. Un client antérieur à celui qui implémente la preuve reçoit
+&lt;code&gt;device_proof_required&lt;/code&gt; en mode &lt;code&gt;required&lt;/code&gt;.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-amber-200 hx:bg-amber-100 hx:text-amber-900 hx:dark:border-amber-200/30 hx:dark:bg-amber-900/30 hx:dark:text-amber-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;La preuve est liée à &lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt;. Un reverse proxy qui réécrit
+l&amp;rsquo;hôte ou le chemin n&amp;rsquo;est &lt;strong&gt;pas pris en charge&lt;/strong&gt;.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="la-clé-de-signature-et-le-fichier-de-clés"&gt;La clé de signature et le fichier de clés&lt;span class="hx:absolute hx:-mt-20" id="la-clé-de-signature-et-le-fichier-de-clés"&gt;&lt;/span&gt;
+&lt;a href="#la-cl%c3%a9-de-signature-et-le-fichier-de-cl%c3%a9s" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Créez la clé de signature &lt;strong&gt;une seule fois, hors ligne&lt;/strong&gt;, sur une machine qui
+n&amp;rsquo;est pas un serveur :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;go build ./cmd/claimward-devices
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;claimward-devices keygen --out signing.key&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Le fichier de clé a le mode &lt;code&gt;0600&lt;/code&gt; et &lt;code&gt;keygen&lt;/code&gt; n&amp;rsquo;en écrase jamais un. La
+commande affiche la ligne &lt;code&gt;ed25519:&amp;lt;base64url&amp;gt;&lt;/code&gt; du &lt;strong&gt;fichier de clés&lt;/strong&gt;, qui est
+le même fichier sur les deux serveurs (&lt;code&gt;DEVICE_LIST_KEYS_FILE&lt;/code&gt;) : une clé par
+ligne, commentaires &lt;code&gt;#&lt;/code&gt; et lignes vides permis, 64 clés et 64 Kio au plus, pas
+de doublon. Le fichier doit &lt;strong&gt;appartenir à root&lt;/strong&gt; et ne pas être inscriptible
+par le groupe ni les autres, afin que l&amp;rsquo;utilisateur du serveur ne puisse pas y
+ajouter une clé à lui ; tout autre propriétaire est refusé et la liste ne
+devient jamais courante. Il est ouvert sans suivre les liens symboliques.&lt;/p&gt;
+&lt;p&gt;Le fichier de clés est relu à chaque rafraîchissement. Quand l&amp;rsquo;ensemble des
+clés change, la liste détenue est vérifiée de nouveau, et une liste qui n&amp;rsquo;est
+plus vérifiée est abandonnée. Un fichier de clés qui ne contient &lt;strong&gt;aucune clé&lt;/strong&gt;
+est une erreur : les serveurs la journalisent et gardent les clés précédentes.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;claimward-devices&lt;/code&gt; ne fait pas partie de l&amp;rsquo;image de conteneur ni des fichiers
+de déploiement.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="approuver-une-machine"&gt;Approuver une machine&lt;span class="hx:absolute hx:-mt-20" id="approuver-une-machine"&gt;&lt;/span&gt;
+&lt;a href="#approuver-une-machine" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;L&amp;rsquo;administrateur compare l&amp;rsquo;&lt;strong&gt;empreinte&lt;/strong&gt; lue sur la machine elle-même avec celle
+de la demande, puis signe. La forme courte est &lt;code&gt;CW-XXXXX-XXXXX-XXXXX-XXXXX&lt;/code&gt; (les
+100 premiers bits du condensat SHA-256 de la clé, en base32 : lettres A-Z et
+chiffres 2-7) ; la forme complète est le SHA-256 du point non compressé de 65
+octets, en 64 caractères hexadécimaux. Les deux sont acceptées ; la forme
+courte peut perdre ses tirets mais garde le préfixe &lt;code&gt;CW&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;La &lt;strong&gt;première&lt;/strong&gt; approbation crée la liste, elle prend donc &lt;code&gt;--new&lt;/code&gt; (le fichier
+ne doit pas exister) ; les suivantes l&amp;rsquo;omettent :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;claimward-devices --list devices.jwt --signing-key signing.key &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --audience claimward.example.org &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; approve --new --request laptop.request &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --subject &lt;span class="s2"&gt;&amp;#34;https://idp.example.org#4f2a&amp;#34;&lt;/span&gt; &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --fingerprint CW-K7QF2-5XM4T-B3HLA-ZP6RD &lt;span class="se"&gt;\
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; --label &lt;span class="s2"&gt;&amp;#34;Portable d&amp;#39;Alice&amp;#34;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Un sujet est le &lt;code&gt;issuer#sub&lt;/code&gt; de l&amp;rsquo;identité. La ligne de journal n&amp;rsquo;en contient
+pas : demandez-le à l&amp;rsquo;utilisateur, ou lisez-le chez le fournisseur d&amp;rsquo;identité.&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Commande&lt;/th&gt;
+&lt;th&gt;Effet&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;keygen --out &amp;lt;fichier&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;une nouvelle clé de signature et sa ligne de fichier de clés&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approve&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;ajoute une machine. Exactement l&amp;rsquo;un de &lt;code&gt;--request &amp;lt;fichier&amp;gt;&lt;/code&gt; (la demande exportée par le client) ou &lt;code&gt;--key &amp;lt;fichier jwk&amp;gt;&lt;/code&gt; ; exactement l&amp;rsquo;un de &lt;code&gt;--subject issuer#sub&lt;/code&gt; (répétable) ou &lt;code&gt;--any-user&lt;/code&gt;. Aussi &lt;code&gt;--fingerprint&lt;/code&gt; (un contrôle, pas une source), &lt;code&gt;--label&lt;/code&gt;, &lt;code&gt;--protection&lt;/code&gt; (obligatoire avec &lt;code&gt;--key&lt;/code&gt;), &lt;code&gt;--exp&lt;/code&gt; (RFC 3339), &lt;code&gt;--approved-by&lt;/code&gt;, &lt;code&gt;--validity&lt;/code&gt;, &lt;code&gt;--replace&lt;/code&gt;, &lt;code&gt;--reinstate&lt;/code&gt;, &lt;code&gt;--new&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;revoke &amp;lt;empreinte&amp;gt; --reason &amp;lt;texte&amp;gt;&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;révoque une machine&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;sign&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;renouvelle la liste : même version et mêmes entrées, &lt;code&gt;iat&lt;/code&gt; et &lt;code&gt;exp&lt;/code&gt; plus récents&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;show&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;vérifie la liste et affiche son état. Exige &lt;code&gt;--list&lt;/code&gt; et &lt;code&gt;--audience&lt;/code&gt; ; &lt;code&gt;--keys&lt;/code&gt; la contrôle avec un fichier de clés&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Les options persistantes sont &lt;code&gt;--list&lt;/code&gt;, &lt;code&gt;--signing-key&lt;/code&gt;, &lt;code&gt;--audience&lt;/code&gt; et
+&lt;code&gt;--keys&lt;/code&gt;. Après un changement de clé de signature, &lt;code&gt;approve&lt;/code&gt;, &lt;code&gt;revoke&lt;/code&gt; et &lt;code&gt;sign&lt;/code&gt;
+ont aussi besoin de &lt;code&gt;--keys&lt;/code&gt; (un fichier appartenant à root qui contient
+l&amp;rsquo;ancienne et la nouvelle clé), sinon la liste détenue n&amp;rsquo;est pas vérifiée. Le
+fichier de liste est remplacé de façon atomique, sous verrou. Un fichier de
+demande fait 8 Kio au plus.&lt;/p&gt;
+&lt;p&gt;Chaque modification &lt;strong&gt;signe une nouvelle version&lt;/strong&gt; de la liste. Une liste est un
+JWS compact (&lt;a href="https://www.rfc-editor.org/rfc/rfc7515" target="_blank" rel="noopener"&gt;RFC 7515&lt;/a&gt;), &lt;code&gt;typ&lt;/code&gt;
+&lt;code&gt;claimward-devices+jwt&lt;/code&gt;, &lt;code&gt;alg&lt;/code&gt; &lt;code&gt;EdDSA&lt;/code&gt;.&lt;/p&gt;
+&lt;h3 data-hextra-search-id="copier-la-liste-sur-les-deux-serveurs"&gt;Copier la liste sur les deux serveurs&lt;span class="hx:absolute hx:-mt-20" id="copier-la-liste-sur-les-deux-serveurs"&gt;&lt;/span&gt;
+&lt;a href="#copier-la-liste-sur-les-deux-serveurs" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;La signature se fait hors ligne : &lt;strong&gt;copiez le fichier de liste sur chacun des
+deux serveurs&lt;/strong&gt; (&lt;code&gt;DEVICE_LIST_FILE&lt;/code&gt;), sous un nom provisoire puis renommé.
+Chaque serveur le prend en compte à son prochain rafraîchissement ; un
+changement prend donc effet partout en le temps de signer et de copier, plus
+&lt;strong&gt;60 secondes&lt;/strong&gt; au maximum (&lt;code&gt;DEVICE_LIST_REFRESH&lt;/code&gt;, à abaisser pour raccourcir).&lt;/p&gt;
+&lt;p&gt;Un serveur n&amp;rsquo;accepte une liste que si son couple &lt;code&gt;(version, iat)&lt;/code&gt; est supérieur
+ou égal à celui qu&amp;rsquo;il détient.&lt;/p&gt;
+&lt;h3 data-hextra-search-id="validité"&gt;Validité&lt;span class="hx:absolute hx:-mt-20" id="validité"&gt;&lt;/span&gt;
+&lt;a href="#validit%c3%a9" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;Une liste est valide 30 jours par défaut (&lt;code&gt;--validity&lt;/code&gt;), 31 jours au plus. Le
+serveur journalise un avertissement &lt;strong&gt;7 jours avant l&amp;rsquo;expiration&lt;/strong&gt;. Lancez
+&lt;code&gt;claimward-devices sign&lt;/code&gt; et copiez le fichier bien avant : passé son &lt;code&gt;exp&lt;/code&gt;,
+chaque serveur refuse tout (voir plus bas). Un rechargement échoué garde la
+dernière bonne liste jusqu&amp;rsquo;à son propre &lt;code&gt;exp&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Une entrée peut porter son propre &lt;code&gt;--exp&lt;/code&gt;. Quand il est dépassé, la machine
+reçoit &lt;code&gt;device_not_approved&lt;/code&gt; et est de nouveau enregistrée comme en attente.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="révocation-et-version-minimale"&gt;Révocation et version minimale&lt;span class="hx:absolute hx:-mt-20" id="révocation-et-version-minimale"&gt;&lt;/span&gt;
+&lt;a href="#r%c3%a9vocation-et-version-minimale" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;revoke&lt;/code&gt; signe une nouvelle liste où la machine est marquée révoquée, et les
+serveurs font le ménage : sur une liste acceptée, ils retirent les pairs dont la
+machine n&amp;rsquo;est plus approuvée, et un &lt;code&gt;Watch&lt;/code&gt; gRPC se termine par
+&lt;code&gt;PermissionDenied&lt;/code&gt;. &lt;strong&gt;Le délai est le temps de signer et de copier, plus 60
+secondes au plus.&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Une machine révoquée est conservée comme marque de révocation. Pour la rétablir,
+&lt;code&gt;approve&lt;/code&gt; exige &lt;code&gt;--reinstate&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;Une ancienne liste déjà signée se vérifierait encore ; un changement qui
+&lt;strong&gt;retire ou restreint un accès&lt;/strong&gt; exige donc aussi la &lt;strong&gt;version minimale&lt;/strong&gt;.
+L&amp;rsquo;outil affiche la valeur et l&amp;rsquo;ordre à suivre :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;DEVICE_LIST_MIN_VERSION=&amp;lt;n&amp;gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;ol&gt;
+&lt;li&gt;copiez la nouvelle liste sur &lt;strong&gt;chaque&lt;/strong&gt; serveur ;&lt;/li&gt;
+&lt;li&gt;puis fixez &lt;code&gt;DEVICE_LIST_MIN_VERSION=&amp;lt;n&amp;gt;&lt;/code&gt; sur chacun et redémarrez.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Une version minimale supérieure à celle du fichier sur disque met le serveur en
+refus général (le serveur démarre quand même) : l&amp;rsquo;ordre compte. Une version
+minimale demande un redémarrage, et sous OpenBSD le processus parent retire les
+pairs qu&amp;rsquo;il a ajoutés quand le serveur redémarre : &lt;strong&gt;déployez un serveur à la
+fois&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="faire-tourner-la-clé-de-signature"&gt;Faire tourner la clé de signature&lt;span class="hx:absolute hx:-mt-20" id="faire-tourner-la-clé-de-signature"&gt;&lt;/span&gt;
+&lt;a href="#faire-tourner-la-cl%c3%a9-de-signature" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Rotation de routine :&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;ajoutez la nouvelle clé publique au fichier de clés des &lt;strong&gt;deux&lt;/strong&gt; serveurs
+(l&amp;rsquo;ancienne reste) ;&lt;/li&gt;
+&lt;li&gt;signez la liste avec la nouvelle clé, avec &lt;code&gt;sign --signing-key new.key --keys &amp;lt;un fichier appartenant à root qui contient les deux clés&amp;gt;&lt;/code&gt;, et copiez-la ;&lt;/li&gt;
+&lt;li&gt;retirez l&amp;rsquo;ancienne clé des fichiers de clés.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Si la clé de signature est &lt;strong&gt;compromise&lt;/strong&gt;, ne la supprimez jamais simplement :
+un fichier de clés sans aucune clé est ignoré et les serveurs continueraient à
+faire confiance à la clé volée. À la place :&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;préparez un fichier de clés qui contient la nouvelle clé et &lt;strong&gt;pas&lt;/strong&gt; la clé
+volée, et la liste signée par la nouvelle clé (signez avec &lt;code&gt;--keys&lt;/code&gt; désignant
+un fichier local appartenant à root qui contient les deux clés, pour que la
+liste détenue soit encore vérifiée) ;&lt;/li&gt;
+&lt;li&gt;mettez le fichier de clés et la liste sur les deux serveurs au même moment :
+un seul rechargement échange les deux.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Tant que la nouvelle liste n&amp;rsquo;est pas arrivée, les serveurs refusent tout (voir
+plus bas) et chaque tunnel tombe à son prochain heartbeat : ayez les fichiers
+prêts avant de commencer.&lt;/p&gt;
+&lt;p&gt;La &lt;strong&gt;clé de machine ne change jamais&lt;/strong&gt;. Une nouvelle clé est une nouvelle
+empreinte et demande une nouvelle approbation ; une machine réinstallée est une
+nouvelle machine.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="le-déploiement"&gt;Le déploiement&lt;span class="hx:absolute hx:-mt-20" id="le-déploiement"&gt;&lt;/span&gt;
+&lt;a href="#le-d%c3%a9ploiement" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;off&lt;/code&gt;&lt;/strong&gt; (par défaut) : déployez la version qui a l&amp;rsquo;approbation des
+appareils, créez la clé de signature et la première liste, et copiez la liste
+et le fichier de clés sur &lt;strong&gt;chaque&lt;/strong&gt; serveur. Rien ne change. N&amp;rsquo;allez pas plus
+loin tant qu&amp;rsquo;un client publié n&amp;rsquo;envoie pas de preuve.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;report&lt;/code&gt;&lt;/strong&gt; : fixez les quatre réglages obligatoires. Les utilisateurs
+s&amp;rsquo;enrôlent comme avant, et le serveur journalise &lt;code&gt;would refuse&lt;/code&gt; et enregistre
+les machines en attente. Approuvez-les avec &lt;code&gt;claimward-devices&lt;/code&gt; et copiez la
+liste. Surveillez le journal jusqu&amp;rsquo;à ce qu&amp;rsquo;il ne reste plus de &lt;code&gt;would refuse&lt;/code&gt;
+pour une machine qui devrait fonctionner.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;required&lt;/code&gt;&lt;/strong&gt; : changez le mode, un serveur à la fois. Les pairs enrôlés
+plus tôt sans clé de machine reçoivent &lt;code&gt;404 not_enrolled&lt;/code&gt; et s&amp;rsquo;enrôlent de
+nouveau.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Les entrées en attente expirent après 7 jours (comptés depuis la dernière
+tentative) et sont perdues au redémarrage. La file contient &lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt;
+entrées : quand elle est pleine, l&amp;rsquo;unique entrée la plus ancienne, de plus d&amp;rsquo;une
+heure, est évincée, et une demande qui ne trouve pas de place reçoit
+&lt;code&gt;429 too_many_pending&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="refus-général"&gt;Refus général&lt;span class="hx:absolute hx:-mt-20" id="refus-général"&gt;&lt;/span&gt;
+&lt;a href="#refus-g%c3%a9n%c3%a9ral" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;En mode &lt;code&gt;required&lt;/code&gt;, une liste &lt;strong&gt;absente, expirée, invalide ou sous la version
+minimale&lt;/strong&gt; donne &lt;code&gt;503 device_list_unavailable&lt;/code&gt; aux nouveaux enrôlements, &lt;strong&gt;et
+chaque tunnel actif est coupé&lt;/strong&gt; : à son prochain heartbeat, chaque pair reçoit
+&lt;code&gt;404 not_enrolled&lt;/code&gt; et est retiré, son flux de routes se termine, et il ne peut
+plus s&amp;rsquo;enrôler avant l&amp;rsquo;arrivée d&amp;rsquo;une liste courante. Le serveur &lt;strong&gt;démarre&lt;/strong&gt;
+quand même, ce qui permet de réparer la liste. Une liste qui ne peut pas être
+rechargée est conservée jusqu&amp;rsquo;à son propre &lt;code&gt;exp&lt;/code&gt;. Une signature manquée met donc
+&lt;strong&gt;les deux&lt;/strong&gt; serveurs hors service pour &lt;strong&gt;tous les utilisateurs&lt;/strong&gt;, tunnels
+existants compris, dès que la liste expire.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="dépannage-par-code-derreur"&gt;Dépannage par code d&amp;rsquo;erreur&lt;span class="hx:absolute hx:-mt-20" id="dépannage-par-code-derreur"&gt;&lt;/span&gt;
+&lt;a href="#d%c3%a9pannage-par-code-derreur" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Statut&lt;/th&gt;
+&lt;th&gt;Code&lt;/th&gt;
+&lt;th&gt;Signification et remède&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;401&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;use_device_nonce&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La preuve n&amp;rsquo;a pas de nonce, ou en a un périmé ou inconnu (valide 120 s). Le client réessaie une fois avec l&amp;rsquo;en-tête &lt;code&gt;Claimward-Device-Nonce&lt;/code&gt;. Vu seulement des clients ; une boucle indique un problème d&amp;rsquo;horloge ou de proxy&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_proof_required&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Un ancien client n&amp;rsquo;a pas envoyé &lt;code&gt;Claimward-Device-Proof&lt;/code&gt;. Mettez le client à jour&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;invalid_device_proof&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La preuve ne se vérifie pas : mauvaise origine (vérifiez &lt;code&gt;DEVICE_APPROVAL_ORIGIN&lt;/code&gt; et tout proxy), mauvaise méthode, URL, clé WireGuard, jeton ou heure, demande endommagée&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_not_approved&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La machine n&amp;rsquo;est pas dans la liste, ou son entrée a expiré. Elle est enregistrée comme en attente : approuvez-la&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_revoked&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La machine a été révoquée. &lt;code&gt;approve --reinstate&lt;/code&gt; après avoir vérifié pourquoi&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_not_for_identity&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La machine est approuvée, mais pas pour cet utilisateur. Ajoutez le &lt;code&gt;--subject&lt;/code&gt; ou utilisez &lt;code&gt;--any-user&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;403&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_protection_mismatch&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La protection de clé que la machine déclare n&amp;rsquo;est pas celle qui a été approuvée (&lt;code&gt;--protection&lt;/code&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;429&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;too_many_pending&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La file des demandes en attente est pleine, ou une identité a atteint son plafond d&amp;rsquo;entrées en attente (&lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt;). Approuvez ou attendez ; relever &lt;code&gt;DEVICE_PENDING_MAX&lt;/code&gt; n&amp;rsquo;aide que dans le premier cas&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;429&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;too_many_devices&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;Un plafond est atteint : &lt;code&gt;MAX_DEVICES_PER_SUBJECT&lt;/code&gt; pour l&amp;rsquo;identité ou &lt;code&gt;MAX_PEERS_PER_MACHINE&lt;/code&gt; pour la machine. Un seul code pour les deux&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;503&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;device_list_unavailable&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;La liste est absente, expirée, invalide ou sous &lt;code&gt;DEVICE_LIST_MIN_VERSION&lt;/code&gt;. Lancez &lt;code&gt;claimward-devices --list &amp;lt;liste&amp;gt; --audience &amp;lt;audience&amp;gt; show --keys &amp;lt;fichier de clés&amp;gt;&lt;/code&gt;, puis resignez et copiez&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;En mode &lt;code&gt;report&lt;/code&gt;, aucun de ces cas ne refuse personne : ils apparaissent dans le
+journal comme &lt;code&gt;would refuse&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="notes-de-sécurité"&gt;Notes de sécurité&lt;span class="hx:absolute hx:-mt-20" id="notes-de-sécurité"&gt;&lt;/span&gt;
+&lt;a href="#notes-de-s%c3%a9curit%c3%a9" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;L&amp;rsquo;approbation certifie une machine, pas son logiciel.&lt;/strong&gt; Il n&amp;rsquo;y a aucune
+attestation. L&amp;rsquo;ancre de confiance est l&amp;rsquo;administrateur qui compare l&amp;rsquo;empreinte
+&lt;strong&gt;lue sur la machine elle-même&lt;/strong&gt;, par un canal que le demandeur ne contrôle
+pas. N&amp;rsquo;approuvez jamais une empreinte que l&amp;rsquo;utilisateur envoie dans un message.&lt;/li&gt;
+&lt;li&gt;Une &lt;strong&gt;clé logicielle&lt;/strong&gt; (&lt;code&gt;protection: software&lt;/code&gt;) peut être copiée par root sur
+cette machine. La valeur de &lt;code&gt;protection&lt;/code&gt; est &lt;strong&gt;déclarée par le client&lt;/strong&gt; : c&amp;rsquo;est
+un contrôle de cohérence, pas une frontière de sécurité.&lt;/li&gt;
+&lt;li&gt;La clé WireGuard d&amp;rsquo;une machine reste copiable jusqu&amp;rsquo;au changement de client
+prévu qui la lie à la clé de machine.&lt;/li&gt;
+&lt;li&gt;Un serveur ne détient &lt;strong&gt;aucune clé de signature&lt;/strong&gt;, et le fichier de clés
+appartient à root pour qu&amp;rsquo;un serveur compromis ne puisse pas en ajouter. Une
+clé de signature compromise, en revanche, peut placer une liste pour 31 jours
+au plus : protégez-la comme la racine du système, hors ligne, et changez-la
+comme ci-dessus.&lt;/li&gt;
+&lt;li&gt;Une &lt;strong&gt;machine perdue&lt;/strong&gt; : révoquez-la &lt;strong&gt;et&lt;/strong&gt; terminez les sessions de
+l&amp;rsquo;utilisateur chez le fournisseur d&amp;rsquo;identité.&lt;/li&gt;
+&lt;li&gt;Les empreintes et les sujets sont les seuls identifiants de la liste ; elle ne
+contient aucun secret, mais elle nomme qui peut se connecter.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;La conception et son modèle de menaces se trouvent dans
+&lt;a href="https://github.com/claimward/claimward-vpn-server/blob/main/docs/design/device-approval.md" target="_blank" rel="noopener"&gt;&lt;code&gt;docs/design/device-approval.md&lt;/code&gt;&lt;/a&gt;
+du dépôt du serveur, et les réglages dans son README. Pour l&amp;rsquo;autre moitié de la
+confiance, voir &lt;a href="https://claimward.github.io/docs/v0.9.3/fr/server-approval/"&gt;Approbation des serveurs&lt;/a&gt;,
+qui est la décision du client à propos d&amp;rsquo;un serveur. Voir aussi
+&lt;a href="https://claimward.github.io/docs/v0.9.3/fr/operations/"&gt;Exploitation&lt;/a&gt;.&lt;/p&gt;</description></item></channel></rss>

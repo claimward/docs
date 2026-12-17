@@ -1,0 +1,617 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Macos</title><link>https://claimward.github.io/docs/v0.9.3/fr/tags/macos/</link><description>Recent content in Macos on Claimward</description><generator>Hugo -- gohugo.io</generator><language>fr</language><atom:link href="https://claimward.github.io/docs/v0.9.3/fr/tags/macos/index.xml" rel="self" type="application/rss+xml"/><item><title>Helper privilégié</title><link>https://claimward.github.io/docs/v0.9.3/fr/components/helper/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/v0.9.3/fr/components/helper/</guid><description>
+&lt;p&gt;Chaque application dispose d&amp;rsquo;un &lt;strong&gt;helper privilégié&lt;/strong&gt; : un LaunchDaemon root sur macOS, un service
+systemd sur Linux, le service &lt;strong&gt;ClaimwardHelper&lt;/strong&gt; (LocalSystem) sur Windows. C&amp;rsquo;est
+le seul processus privilégié de l&amp;rsquo;application. Les trois partagent le même code,
+&lt;code&gt;pkg/helper&lt;/code&gt; de &lt;a href="https://github.com/claimward/claimward-vpn-client" target="_blank" rel="noopener"&gt;claimward-vpn-client&lt;/a&gt; ;
+chaque application ne fournit qu&amp;rsquo;un &lt;code&gt;main&lt;/code&gt; qui charge la configuration et se met à l&amp;rsquo;écoute.&lt;/p&gt;
+&lt;p&gt;Le helper assure la communication avec le serveur en plus du tunnel : il s&amp;rsquo;enrôle,
+monte le tunnel et surveille les envois de routes. Sur macOS, la protection de la vie privée
+« Réseau local » empêche une application non privilégiée de joindre un serveur du réseau local, et root en est
+exempté ; les autres plateformes suivent le même chemin pour que les trois applications se comportent
+de la même façon.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="the-socket-protocol"&gt;Le protocole de socket&lt;span class="hx:absolute hx:-mt-20" id="the-socket-protocol"&gt;&lt;/span&gt;
+&lt;a href="#the-socket-protocol" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Une requête JSON par connexion, une réponse JSON (&lt;code&gt;pkg/hproto&lt;/code&gt;) :&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Action&lt;/th&gt;
+&lt;th&gt;Ce que fait le helper&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;connect&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;s&amp;rsquo;enrôle auprès du serveur nommé dans la requête, si sa configuration l&amp;rsquo;autorise, avec le bearer, la clé privée, le nom d&amp;rsquo;appareil et le locataire fournis ; monte le tunnel ; surveille le RouteService&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;tenants&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;demande au serveur à quels locataires le bearer peut se connecter&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;down&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;démonte le tunnel : celui du serveur nommé ou, sans serveur, ceux de l&amp;rsquo;appelant (voir &lt;a href="#whose-tunnels"&gt;À qui sont les tunnels&lt;/a&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;status&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;pour chacun des tunnels de l&amp;rsquo;appelant : l&amp;rsquo;interface, l&amp;rsquo;adresse, le locataire et, depuis v0.12.0, ses données en direct (voir plus bas)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approve&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;depuis v0.11.0 : approuve le serveur nommé dans la requête, si le système d&amp;rsquo;exploitation y consent (voir &lt;a href="../../server-approval/"&gt;Approbation des serveurs&lt;/a&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;revoke&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;retire un serveur des serveurs approuvés&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approved&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;liste les serveurs approuvés&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Depuis v0.11.0, le helper tient &lt;strong&gt;un tunnel par serveur&lt;/strong&gt;, chacun sur sa propre
+interface, nommée d&amp;rsquo;après l&amp;rsquo;URL du serveur : sous Windows, l&amp;rsquo;adaptateur ne s&amp;rsquo;appelle plus
+&lt;code&gt;Claimward&lt;/code&gt; mais &lt;code&gt;Claimward &amp;lt;hôte&amp;gt; &amp;lt;6 hex&amp;gt;&lt;/code&gt; (un &lt;strong&gt;changement incompatible&lt;/strong&gt; pour tout ce
+qui cherchait l&amp;rsquo;adaptateur sous son ancien nom).&lt;/p&gt;
+&lt;h2 data-hextra-search-id="ce-que-status-rapporte-par-tunnel"&gt;Ce que &lt;code&gt;status&lt;/code&gt; rapporte par tunnel&lt;span class="hx:absolute hx:-mt-20" id="ce-que-status-rapporte-par-tunnel"&gt;&lt;/span&gt;
+&lt;a href="#ce-que-status-rapporte-par-tunnel" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis v0.12.0, chaque tunnel de la réponse porte, en lecture seule, ce qu&amp;rsquo;un
+panneau de détail affiche (les champs vides sont omis) :&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Champ&lt;/th&gt;
+&lt;th&gt;Sens&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;interface&lt;/code&gt;, &lt;code&gt;assigned_ip&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;le nom de l&amp;rsquo;interface et l&amp;rsquo;adresse, séparément&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;endpoint&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;le &lt;code&gt;hôte:port&lt;/code&gt; du pair, tel que l&amp;rsquo;appareil le tient maintenant&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;allowed_ips&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;les CIDR routés dans le tunnel (ils suivent une poussée de routes)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;dns&lt;/code&gt;, &lt;code&gt;mtu&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;les serveurs DNS attribués par le serveur, et le MTU de l&amp;rsquo;interface&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;rx_bytes&lt;/code&gt;, &lt;code&gt;tx_bytes&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;octets que l&amp;rsquo;appareil a reçus du pair et lui a envoyés depuis l&amp;rsquo;ouverture du tunnel&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;last_handshake&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;la dernière poignée de main achevée (absent tant qu&amp;rsquo;il n&amp;rsquo;y en a pas eu)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Les valeurs en direct sont lues sur l&amp;rsquo;appareil WireGuard lui-même (l&amp;rsquo;opération
+&lt;code&gt;get&lt;/code&gt; de l&amp;rsquo;UAPI multiplateforme) : un point d&amp;rsquo;accès qui change ou une nouvelle
+route se voient aussitôt ; si l&amp;rsquo;appareil ne peut pas être lu, ce sont les
+valeurs de l&amp;rsquo;inscription qui sont rapportées et les compteurs restent à zéro.
+La réponse ne contient jamais de clé ni de jeton. Depuis v0.12.1, &lt;code&gt;status&lt;/code&gt; ne
+liste que les tunnels de l&amp;rsquo;appelant (section suivante). Les applications
+l&amp;rsquo;interrogent une fois par seconde tant qu&amp;rsquo;un panneau de détail est ouvert.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="whose-tunnels"&gt;À qui sont les tunnels&lt;span class="hx:absolute hx:-mt-20" id="whose-tunnels"&gt;&lt;/span&gt;
+&lt;a href="#whose-tunnels" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Depuis v0.12.1, un tunnel appartient à l&amp;rsquo;utilisateur qui l&amp;rsquo;a monté, et &lt;code&gt;status&lt;/code&gt;
+(avec ses &lt;code&gt;last_errors&lt;/code&gt;) ne montre à un appelant que ses propres tunnels. Sur une
+machine partagée, un utilisateur ne voit plus le point d&amp;rsquo;accès, les routes,
+l&amp;rsquo;adresse ni les compteurs d&amp;rsquo;un autre.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Le propriétaire est lu auprès du noyau, jamais dans la requête.&lt;/strong&gt; Au
+&lt;code&gt;connect&lt;/code&gt;, le helper demande au système d&amp;rsquo;exploitation qui se trouve au bout de
+la connexion : l&amp;rsquo;uid (&lt;code&gt;SO_PEERCRED&lt;/code&gt; sous Linux, &lt;code&gt;LOCAL_PEERCRED&lt;/code&gt; sous macOS et
+FreeBSD) ou, sous Windows, le SID utilisateur du jeton du processus appelant.
+Aucun champ d&amp;rsquo;une requête ne peut désigner un propriétaire.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;root voit et fait tout&lt;/strong&gt;, ainsi que SYSTEM, un administrateur élevé et tout
+appelant de la socket élevée sous Windows.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Agir sur le tunnel d&amp;rsquo;un autre est refusé :&lt;/strong&gt; &lt;code&gt;down&lt;/code&gt; d&amp;rsquo;un serveur nommé,
+&lt;code&gt;renew&lt;/code&gt;, &lt;code&gt;revoke&lt;/code&gt; et un &lt;code&gt;connect&lt;/code&gt; qui le remplacerait répondent par l&amp;rsquo;&lt;code&gt;error_code&lt;/code&gt;
+&lt;code&gt;tunnel_not_owned&lt;/code&gt;. &lt;code&gt;down&lt;/code&gt; sans serveur démonte les tunnels de l&amp;rsquo;appelant. Un
+&lt;code&gt;connect&lt;/code&gt; refusé ne demande rien au serveur.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Un appelant que le système ne sait pas identifier est refusé&lt;/strong&gt; (depuis
+v0.12.2 ; v0.12.1 les regroupait). Toute action, &lt;code&gt;connect&lt;/code&gt;, &lt;code&gt;down&lt;/code&gt; et &lt;code&gt;status&lt;/code&gt;
+compris, répond par l&amp;rsquo;&lt;code&gt;error_code&lt;/code&gt; &lt;code&gt;caller_not_identified&lt;/code&gt; : le helper échoue
+en fermant. Cela arrive sous un Windows qui ne répond pas à la question du
+processus pair, et sur une plateforme sans appel d&amp;rsquo;identification du pair.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Limite :&lt;/strong&gt; un &lt;code&gt;connect&lt;/code&gt; exclusif refusé parce qu&amp;rsquo;un autre tunnel tient la
+machine nomme encore ce serveur (&lt;code&gt;blocked_by&lt;/code&gt;), l&amp;rsquo;exclusivité étant valable pour
+toute la machine.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Le format sur le fil est inchangé : aucun champ n&amp;rsquo;a été ajouté, les applications
+construites pour v0.12.0 fonctionnent donc telles quelles.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="bounded-by-its-own-configuration"&gt;Borné par sa propre configuration&lt;span class="hx:absolute hx:-mt-20" id="bounded-by-its-own-configuration"&gt;&lt;/span&gt;
+&lt;a href="#bounded-by-its-own-configuration" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Tout processus capable d&amp;rsquo;atteindre la socket du helper peut le faire agir ; ce qu&amp;rsquo;il
+fait est donc borné par &lt;strong&gt;sa propre&lt;/strong&gt; configuration, jamais par la requête :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Il ne s&amp;rsquo;enrôle qu&amp;rsquo;auprès d&amp;rsquo;un serveur que nomme sa configuration, ou qui a été
+approuvé avec le consentement du système.&lt;/strong&gt; Un helper qui
+prendrait le serveur dans la requête laisserait n&amp;rsquo;importe quel processus local le diriger vers
+un serveur de son choix, répondant avec des routes pour &lt;code&gt;0.0.0.0/0&lt;/code&gt; : chaque paquet de
+la machine, envoyé là où ce processus l&amp;rsquo;aurait décidé. L&amp;rsquo;approbation est l&amp;rsquo;invite du
+système d&amp;rsquo;exploitation lui-même (Authorization Services sur macOS, polkit sur Linux, une
+seconde socket élevée sous Windows), jamais un champ de la requête : voir
+&lt;a href="../../server-approval/"&gt;Approbation des serveurs&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Il n&amp;rsquo;accepte aucune configuration de tunnel venant d&amp;rsquo;une requête.&lt;/strong&gt; Le tunnel est ce que ce
+serveur a répondu lors de l&amp;rsquo;enrôlement. Les anciennes actions &lt;code&gt;up&lt;/code&gt; et &lt;code&gt;update-routes&lt;/code&gt;,
+qui en acceptaient une, ont disparu.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Sa configuration doit appartenir à root&lt;/strong&gt; (à SYSTEM ou aux Administrateurs sur
+Windows) &lt;strong&gt;et n&amp;rsquo;être modifiable par personne d&amp;rsquo;autre&lt;/strong&gt;, sinon le helper ne démarre pas :
+celui qui l&amp;rsquo;écrit choisit les serveurs de confiance.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-json" data-lang="json"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;servers&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="s2"&gt;&amp;#34;https://vpn.example.org&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;],&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;group&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;claimward&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;socket&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;/var/run/claimward-helper.sock&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Clé&lt;/th&gt;
+&lt;th&gt;&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;servers&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;facultatif depuis v0.11.0 : les serveurs pré-approuvés par l&amp;rsquo;administrateur (comparaison sans &lt;code&gt;/&lt;/code&gt; final) ; les autres demandent une approbation&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approvals&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;facultatif : où sont gardés les serveurs approuvés (le défaut par plateforme est dans &lt;a href="../../server-approval/"&gt;Approbation des serveurs&lt;/a&gt;)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;group&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;qui peut utiliser la socket en plus de root : &lt;code&gt;admin&lt;/code&gt; sur macOS, &lt;code&gt;claimward&lt;/code&gt; sur Linux, &lt;code&gt;Claimward Users&lt;/code&gt; sur Windows par défaut&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;socket&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/var/run/claimward-helper.sock&lt;/code&gt; par défaut, &lt;code&gt;C:\ProgramData\Claimward\helper.sock&lt;/code&gt; sur Windows&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Plateforme&lt;/th&gt;
+&lt;th&gt;&lt;code&gt;helper.json&lt;/code&gt;&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;macOS&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Linux&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/etc/claimward/helper.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Windows&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;C:\ProgramData\Claimward\helper.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 data-hextra-search-id="the-socket-macos-and-linux"&gt;La socket : macOS et Linux&lt;span class="hx:absolute hx:-mt-20" id="the-socket-macos-and-linux"&gt;&lt;/span&gt;
+&lt;a href="#the-socket-macos-and-linux" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;La socket est en &lt;strong&gt;&lt;code&gt;0660&lt;/code&gt;&lt;/strong&gt;, appartenant à root et au groupe du helper. Elle est créée
+avec un umask restrictif, de sorte qu&amp;rsquo;elle n&amp;rsquo;existe jamais avec un mode plus large, dans un répertoire
+que seul root peut modifier (le helper refuse un répertoire que quelqu&amp;rsquo;un d&amp;rsquo;autre pourrait modifier, puisque cette personne
+pourrait remplacer la socket par la sienne et recevoir le bearer de l&amp;rsquo;application). La
+socket de l&amp;rsquo;ancien helper était en &lt;code&gt;0666&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="the-socket-windows"&gt;La socket : Windows&lt;span class="hx:absolute hx:-mt-20" id="the-socket-windows"&gt;&lt;/span&gt;
+&lt;a href="#the-socket-windows" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Sur Windows, les mêmes règles prennent la forme d&amp;rsquo;ACL, que le helper pose et relit
+lui-même plutôt que de compter sur un installateur pour l&amp;rsquo;avoir fait :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;le répertoire de la socket, &lt;code&gt;C:\ProgramData\Claimward&lt;/code&gt;, reçoit une DACL &lt;strong&gt;protégée&lt;/strong&gt;
+(rien n&amp;rsquo;est hérité de ProgramData, qui permet à tout utilisateur d&amp;rsquo;y créer des fichiers) :
+SYSTEM et Administrateurs en contrôle total, le groupe de la socket autorisé
+à le lister et à le traverser, rien de plus. Il est créé portant déjà cette
+DACL, et un répertoire qui est une jonction ou un lien est refusé ;&lt;/li&gt;
+&lt;li&gt;la socket reçoit sa propre DACL : SYSTEM, Administrateurs, et le groupe autorisé
+à se connecter (lecture/écriture) ;&lt;/li&gt;
+&lt;li&gt;le groupe est le groupe local &lt;strong&gt;&lt;code&gt;Claimward Users&lt;/code&gt;&lt;/strong&gt;, que l&amp;rsquo;installateur
+crée. S&amp;rsquo;il n&amp;rsquo;existe pas, la socket est ouverte à &lt;strong&gt;INTERACTIVE&lt;/strong&gt;
+(toute personne connectée à la machine, en console ou par Bureau à distance) et le
+helper consigne qu&amp;rsquo;il l&amp;rsquo;a fait ;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;helper.json&lt;/code&gt; doit &lt;strong&gt;appartenir à SYSTEM ou aux Administrateurs, et n&amp;rsquo;être modifiable par
+personne d&amp;rsquo;autre&lt;/strong&gt; : le helper lit le propriétaire et la DACL du fichier et refuse toute
+entrée d&amp;rsquo;autorisation accordant l&amp;rsquo;écriture, l&amp;rsquo;ajout, la suppression, &lt;code&gt;WRITE_DAC&lt;/code&gt;, &lt;code&gt;WRITE_OWNER&lt;/code&gt; ou
+l&amp;rsquo;écriture/tous droits génériques à un autre SID, ainsi qu&amp;rsquo;une DACL nulle.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Les règles (&lt;code&gt;pkg/helper/acl.go&lt;/code&gt;) sont des fonctions pures, testées sur toutes les plateformes ;
+le job de CI Windows les applique à de vrais fichiers et les relit.&lt;/p&gt;
+&lt;p&gt;L&amp;rsquo;approbation a sous Windows une &lt;strong&gt;seconde socket&lt;/strong&gt;, &lt;code&gt;C:\ProgramData\Claimward\approve.sock&lt;/code&gt;
+(&lt;code&gt;helper.ListenElevated&lt;/code&gt;, servie par &lt;code&gt;Server.ServeElevated&lt;/code&gt;), dont l&amp;rsquo;ACL ne nomme que SYSTEM et
+les Administrateurs : un utilisateur standard ne peut s&amp;rsquo;y connecter sans élévation UAC, et
+seul compte un &lt;code&gt;approve&lt;/code&gt; arrivé par là. L&amp;rsquo;application l&amp;rsquo;atteint par
+&lt;code&gt;Client.ElevatedSocketPath&lt;/code&gt; et &lt;code&gt;ApproveElevated&lt;/code&gt;.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="packaging-the-polkit-policy"&gt;Livrer la politique polkit (Linux)&lt;span class="hx:absolute hx:-mt-20" id="packaging-the-polkit-policy"&gt;&lt;/span&gt;
+&lt;a href="#packaging-the-polkit-policy" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Le paquet Linux installe &lt;code&gt;packaging/polkit/com.claimward.helper.approve-server.policy&lt;/code&gt;
+du dépôt du client dans &lt;code&gt;/usr/share/polkit-1/actions/&lt;/code&gt;. Sans elle, polkit ne connaît pas
+l&amp;rsquo;action et toute approbation est refusée.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="route-watches-over-tls"&gt;Surveillance des routes sur TLS&lt;span class="hx:absolute hx:-mt-20" id="route-watches-over-tls"&gt;&lt;/span&gt;
+&lt;a href="#route-watches-over-tls" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Une surveillance des routes transporte le jeton porteur ; &lt;code&gt;pkg/routeclient&lt;/code&gt; l&amp;rsquo;exécute donc sur
+&lt;strong&gt;TLS&lt;/strong&gt;, vérifié par rapport aux autorités racines du système, sauf vers une adresse de boucle locale.
+Face à un serveur dont le RouteService n&amp;rsquo;est pas en TLS, la négociation échoue avant l&amp;rsquo;envoi du
+jeton, et le tunnel reste monté sans mises à jour des routes en direct.&lt;/p&gt;
+&lt;p&gt;L&amp;rsquo;arrêt du helper démonte le tunnel.&lt;/p&gt;</description></item><item><title>Application macOS</title><link>https://claimward.github.io/docs/v0.9.3/fr/components/macos-app/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/v0.9.3/fr/components/macos-app/</guid><description>
+&lt;p&gt;&lt;a href="https://github.com/claimward/claimward-vpn-app-osx" target="_blank" rel="noopener"&gt;&lt;code&gt;claimward-vpn-app-osx&lt;/code&gt;&lt;/a&gt;
+&lt;strong&gt;v0.13.1&lt;/strong&gt; est une application native écrite en Go : une fenêtre et une icône de la
+barre des menus, dessinées par &lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets&lt;/a&gt;, avec les
+&lt;code&gt;NSTextField&lt;/code&gt; et &lt;code&gt;NSPopUpButton&lt;/code&gt; du système pour les saisies. Il n&amp;rsquo;y a ni webview, ni
+serveur web local, ni JavaScript (avant v0.7.0, la fenêtre était une page Svelte dans
+une webview). Sa logique (connexion, choix du locataire, connexion au VPN) et son helper
+sont les composants partagés
+&lt;a href="https://claimward.github.io/docs/v0.9.3/fr/components/client/"&gt;&lt;code&gt;pkg/appcore&lt;/code&gt; et &lt;code&gt;pkg/helper&lt;/code&gt;&lt;/a&gt; ; le modèle de
+vue est &lt;code&gt;pkg/appvm&lt;/code&gt;, le même que celui des applications Linux et Windows.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="design"&gt;Conception&lt;span class="hx:absolute hx:-mt-20" id="design"&gt;&lt;/span&gt;
+&lt;a href="#design" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; claimward-app (one process, as you)
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ├─ window go-widgets, with NSTextField / NSPopUpButton embedded
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ├─ status item NSStatusItem: status / Open Claimward… / Connect / Disconnect / Quit
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ├─ notifications when the tunnel drops or the session expires (from the app bundle)
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; └─ view model pkg/appvm over appcore: sign-in, tenant choice, session
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; │ Unix socket (JSON), 0660 root:admin
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ▼
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; claimward-helper (root LaunchDaemon)
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; enrolls with the server, wireguard-go: utunN, route pushes&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;L&amp;rsquo;application est un seul processus non privilégié qui détient tout l&amp;rsquo;état. La saisie
+(l&amp;rsquo;URL du serveur) est le champ de texte du système, avec sa méthode
+de saisie et sa correction orthographique ; les choix du fournisseur et du locataire sont
+des menus locaux. Le &lt;a href="https://claimward.github.io/docs/v0.9.3/fr/components/helper/"&gt;helper&lt;/a&gt; s&amp;rsquo;enrôle auprès du
+serveur et détient le tunnel. Fermer la fenêtre la masque : l&amp;rsquo;application continue de
+tourner dans l&amp;rsquo;icône de la barre des menus et se quitte par son élément &lt;strong&gt;Quit&lt;/strong&gt;. Cliquer sur l&amp;rsquo;icône de l&amp;rsquo;application dans le
+Dock réaffiche la fenêtre masquée.&lt;/p&gt;
+&lt;p&gt;La fenêtre s&amp;rsquo;ouvre à 800 x 480 points (la taille du gestionnaire macOS de WireGuard).
+La barre latérale &lt;strong&gt;Servers&lt;/strong&gt; à gauche liste les serveurs, chacun avec son logo (une
+marque neutre s&amp;rsquo;il n&amp;rsquo;en a pas), son nom et son état ; &lt;strong&gt;+&lt;/strong&gt;, &lt;strong&gt;−&lt;/strong&gt; et un engrenage
+sont sous la liste. Plusieurs serveurs peuvent être connectés à la fois, et chaque ligne
+affiche son propre état.&lt;/p&gt;
+&lt;p&gt;Le panneau de détail à droite est un tableau clé/valeur avec des titres de section, à la
+manière du panneau de tunnel de WireGuard. Il masque tous les champs vides sauf &lt;strong&gt;Status&lt;/strong&gt;
+et s&amp;rsquo;actualise chaque seconde. &lt;strong&gt;Server&lt;/strong&gt; contient le nom et le logo, l&amp;rsquo;URL, le
+fournisseur d&amp;rsquo;identité et l&amp;rsquo;identité connectée, le locataire, si le serveur est
+&lt;em&gt;exclusif&lt;/em&gt;, et si le helper l&amp;rsquo;a approuvé. &lt;strong&gt;Status&lt;/strong&gt; a une icône et les boutons
+&lt;strong&gt;Connect&lt;/strong&gt; / &lt;strong&gt;Disconnect&lt;/strong&gt;. &lt;strong&gt;Interface&lt;/strong&gt; contient l&amp;rsquo;état, l&amp;rsquo;adresse, les serveurs DNS, le MTU et
+l&amp;rsquo;expiration du bail en temps relatif. &lt;strong&gt;Peer&lt;/strong&gt; contient le point d&amp;rsquo;accès (endpoint), les IP autorisées,
+le dernier échange (handshake) sous la forme « 12 s ago » et le trafic sous la forme
+« 3.50 MiB received, 900 B sent » (nécessite le client v0.12.0) ; chaque section est masquée
+tant qu&amp;rsquo;elle est vide. &lt;strong&gt;Edit&lt;/strong&gt; est en bas à droite. Lorsque le
+serveur liste plusieurs fournisseurs d&amp;rsquo;identité, la connexion affiche un bouton par fournisseur.&lt;/p&gt;
+&lt;p&gt;Chaque bouton porte une icône Tabler
+(&lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets/tabler-icons&lt;/a&gt;, MIT), et les logos des
+serveurs sont dessinés par le widget de logo SVG de la boîte à outils. Contrairement aux
+lignes de WireGuard, qui tronquent, tout texte plus large que sa zone &lt;strong&gt;passe à la ligne&lt;/strong&gt; :
+URL, identités, routes, motifs de refus et journal de connexion. Les lignes grandissent
+pour contenir leur texte, et le panneau de détail défile lorsqu&amp;rsquo;il est plus haut que la
+fenêtre de 800 x 480, de sorte que rien n&amp;rsquo;est coupé.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;+&lt;/strong&gt; ouvre une fenêtre à part avec seulement un champ URL. &lt;strong&gt;Next&lt;/strong&gt; demande au serveur
+son document de découverte public et affiche un aperçu de son nom, de son logo, de ses
+fournisseurs et de son caractère exclusif ; la personne confirme avant l&amp;rsquo;ajout du serveur,
+et un serveur qui ne répond pas comme un serveur Claimward en est informé en termes
+simples. L&amp;rsquo;engrenage (ou &lt;strong&gt;Edit&lt;/strong&gt;) ouvre la même fenêtre sur le serveur sélectionné,
+préremplie, et peut changer son fournisseur d&amp;rsquo;identité ; il est désactivé, avec la raison
+dans son libellé d&amp;rsquo;accessibilité, tant qu&amp;rsquo;aucun serveur n&amp;rsquo;est sélectionné. Cette
+fenêtre &lt;strong&gt;Server&lt;/strong&gt; s&amp;rsquo;ouvre aussi haute que la carte qu&amp;rsquo;elle montre et la suit, sans
+bande vide sous les boutons ; un bandeau avec la marque Claimward la titre
+« Add a server », ou « Edit server » en modification.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Connect&lt;/strong&gt; sur un serveur que le helper n&amp;rsquo;a pas approuvé demande à macOS l&amp;rsquo;autorisation
+d&amp;rsquo;un administrateur, en nommant l&amp;rsquo;hôte du serveur, puis approuve le serveur et se connecte
+(voir &lt;a href="https://claimward.github.io/docs/v0.9.3/fr/components/helper/"&gt;l&amp;rsquo;approbation du serveur&lt;/a&gt;).
+Un refus est affiché comme tel. &lt;strong&gt;−&lt;/strong&gt; propose de révoquer l&amp;rsquo;approbation avec la
+suppression. Un serveur &lt;em&gt;exclusif&lt;/em&gt;, ou une connexion qui bloque les autres, désactive
+&lt;strong&gt;Connect&lt;/strong&gt; et en donne la raison, par exemple « Alpha is connected and exclusive ».&lt;/p&gt;
+&lt;h2 data-hextra-search-id="build"&gt;Compilation&lt;span class="hx:absolute hx:-mt-20" id="build"&gt;&lt;/span&gt;
+&lt;a href="#build" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Avec &lt;a href="https://taskfile.dev" target="_blank" rel="noopener"&gt;go-task&lt;/a&gt; :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;task config:init &lt;span class="c1"&gt;# a starter config.json (local Dex)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;task install-helper &lt;span class="nv"&gt;SERVER&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;https://vpn.example.org &lt;span class="c1"&gt;# build and install the helper (sudo)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;task start:bundle &lt;span class="c1"&gt;# build Claimward.app and open it&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Lancez le bundle plutôt que le binaire nu : les notifications sont refusées à un
+processus qui n&amp;rsquo;est pas dans un bundle d&amp;rsquo;application, si bien qu&amp;rsquo;avec un binaire nu une
+coupure du tunnel n&amp;rsquo;arrive que dans le journal. À la main (plus de chaîne Node) :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nv"&gt;CGO_ENABLED&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="m"&gt;1&lt;/span&gt; go build -o bin/claimward-app ./cmd/claimward-app
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nv"&gt;CGO_ENABLED&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="m"&gt;0&lt;/span&gt; go build -o bin/claimward-helper ./cmd/claimward-helper&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="configure"&gt;Configuration&lt;span class="hx:absolute hx:-mt-20" id="configure"&gt;&lt;/span&gt;
+&lt;a href="#configure" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Rien n&amp;rsquo;est à écrire à la main : &lt;strong&gt;+&lt;/strong&gt; ajoute un serveur par son URL. L&amp;rsquo;application garde
+la liste dans &lt;code&gt;~/Library/Application Support/Claimward/config.json&lt;/code&gt; (application v0.10.0
+et ultérieure, client v0.11.0 ; le format est décrit sur la page du client) :&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-json" data-lang="json"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;version&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;servers&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="nt"&gt;&amp;#34;url&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;https://vpn.example.com&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="p"&gt;]&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Seule l&amp;rsquo;URL du serveur est configurée ; les fournisseurs viennent du serveur. Avec
+GitHub et go-authn, un clic sur &lt;strong&gt;Connect&lt;/strong&gt; affiche un code à saisir sur la page
+indiquée ; avec OIDC, le navigateur ouvre la page de connexion du fournisseur. Les
+versions plus anciennes (client v0.9.0 et antérieur) lisaient &lt;code&gt;server_url&lt;/code&gt;, &lt;code&gt;provider&lt;/code&gt;,
+&lt;code&gt;github_client_id&lt;/code&gt;, &lt;code&gt;oidc_issuer&lt;/code&gt; et &lt;code&gt;oidc_client_id&lt;/code&gt; ; un fichier de ce format est migré
+une fois, au premier démarrage, et sa session est reprise par le serveur correspondant.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="installer"&gt;Installer avec l&amp;rsquo;installateur graphique&lt;span class="hx:absolute hx:-mt-20" id="installer"&gt;&lt;/span&gt;
+&lt;a href="#installer" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt; est joint à la version v0.13.1
+(&lt;a href="https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.1/Claimward-Installer.dmg" target="_blank" rel="noopener"&gt;télécharger la v0.13.1&lt;/a&gt;).
+Il a été joint à la main aux versions v0.13.0 et v0.13.1 ; la CI ne le construit
+pas encore. Il contient &lt;code&gt;Claimward.app&lt;/code&gt; et &lt;code&gt;Claimward Installer.app&lt;/code&gt;, qui déroule
+les étapes Introduction, Destination, Installation et Résumé, comme l&amp;rsquo;Installateur
+du système.&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Vérifiez le téléchargement.&lt;/strong&gt; Le DMG n&amp;rsquo;est &lt;strong&gt;ni signé avec un Developer ID,
+ni notarisé&lt;/strong&gt; (usage interne) : rien d&amp;rsquo;autre que vous n&amp;rsquo;en garantit
+l&amp;rsquo;authenticité. Lancez
+&lt;code&gt;shasum -a 256 ~/Downloads/Claimward-Installer.dmg&lt;/code&gt; : le résultat doit être
+égal à l&amp;rsquo;empreinte que GitHub affiche pour le fichier sur la page de la
+version, soit, pour la v0.13.1,
+&lt;code&gt;c516211e4aacf4ba5c5853aa4e5c725765cc3d3e86a036b439089fc7deb4a7d0&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ouvrez le DMG, puis &lt;code&gt;Claimward Installer&lt;/code&gt;.&lt;/strong&gt; macOS bloque le premier
+lancement. Essayez de l&amp;rsquo;ouvrir une fois, puis allez dans System Settings &amp;gt;
+Privacy &amp;amp; Security &amp;gt; Security et cliquez sur &lt;strong&gt;Open Anyway&lt;/strong&gt; (intitulés
+cités en anglais, comme dans le guide d&amp;rsquo;Apple ; selon Apple, le bouton reste
+disponible environ une heure après la tentative ; macOS demande ensuite votre
+mot de passe de session). Ne le faites que pour un fichier dont l&amp;rsquo;empreinte
+correspondait. Ne désactivez pas Gatekeeper. Les étapes d&amp;rsquo;Apple sont dans
+&lt;a href="https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac" target="_blank" rel="noopener"&gt;Open a Mac app from an unknown developer&lt;/a&gt; (en anglais).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Destination :&lt;/strong&gt; &lt;code&gt;/Applications&lt;/code&gt; (par défaut, pour tous les utilisateurs),
+&lt;code&gt;~/Applications&lt;/code&gt; (proposé seulement s&amp;rsquo;il existe déjà), ou tout autre dossier
+dont vous saisissez le chemin complet (il doit déjà exister et aucun élément
+de son chemin ne doit être un lien symbolique).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Install&lt;/strong&gt; demande l&amp;rsquo;autorisation d&amp;rsquo;un administrateur (la fenêtre du système,
+avec Touch ID ou votre mot de passe). Pour &lt;code&gt;/Applications&lt;/code&gt;, l&amp;rsquo;étape
+privilégiée copie &lt;code&gt;Claimward.app&lt;/code&gt; et installe le helper. Pour tout autre
+dossier, l&amp;rsquo;application est d&amp;rsquo;abord copiée sans privilèges, puis seulement
+l&amp;rsquo;autorisation installe le helper : si vous annulez la fenêtre, ou si le
+helper est refusé, l&amp;rsquo;application reste dans ce dossier et le helper n&amp;rsquo;est
+pas installé. Le succès n&amp;rsquo;est annoncé qu&amp;rsquo;une fois que le helper répond sur
+son socket. Quelle que soit la destination, le helper lui-même va toujours
+dans &lt;code&gt;/Library/PrivilegedHelperTools/claimward-helper&lt;/code&gt; (&lt;code&gt;root:wheel&lt;/code&gt;), jamais
+dans un dossier où un utilisateur peut écrire. Relancer l&amp;rsquo;installateur met
+à jour sur place.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;&lt;strong&gt;Ce à quoi l&amp;rsquo;installateur fait confiance.&lt;/strong&gt; Un SHA-256 du helper est intégré à
+l&amp;rsquo;installateur lors de sa construction ; celui de &lt;code&gt;helper.json&lt;/code&gt; ne l&amp;rsquo;est que si
+la construction définit &lt;code&gt;SERVERS=&lt;/code&gt;. En tant que root, l&amp;rsquo;installateur copie les
+fichiers épinglés dans un dossier que seul root peut entrer, calcule l&amp;rsquo;empreinte
+de cette copie et n&amp;rsquo;installe qu&amp;rsquo;à partir d&amp;rsquo;elle. Un helper qui ne correspond pas
+à son empreinte est &lt;strong&gt;refusé avec une erreur et le helper n&amp;rsquo;est pas installé&lt;/strong&gt; ;
+il en va de même d&amp;rsquo;un &lt;code&gt;helper.json&lt;/code&gt; manquant quand son empreinte est épinglée.
+L&amp;rsquo;application elle-même n&amp;rsquo;est pas épinglée, et un &lt;code&gt;helper.json&lt;/code&gt; existant est
+conservé lors d&amp;rsquo;une mise à jour. Cet épinglage protège le helper contre un
+fichier remplacé dans le paquet ; il n&amp;rsquo;authentifie &lt;strong&gt;pas&lt;/strong&gt; le téléchargement. Un
+installateur remplacé avant son lancement porte sa propre empreinte et n&amp;rsquo;est pas
+détectable, d&amp;rsquo;où l&amp;rsquo;importance de la vérification ci-dessus.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Désinstallation.&lt;/strong&gt; Rouvrez l&amp;rsquo;installateur et choisissez &lt;strong&gt;Uninstall from this
+destination&lt;/strong&gt; : il supprime le helper, le LaunchDaemon, le socket et
+l&amp;rsquo;application de cette destination (pour un dossier de votre choix, seulement le
+&lt;code&gt;Claimward.app&lt;/code&gt; de ce dossier ; &lt;code&gt;/Applications&lt;/code&gt; n&amp;rsquo;est jamais touché). Pour
+supprimer le helper seul à la main, lancez &lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt;
+depuis le dépôt : il décharge le daemon et supprime le plist, le binaire du
+helper et le répertoire du socket. Dans les deux cas, deux fichiers subsistent :
+les serveurs approuvés dans &lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt;
+et le journal &lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;. Supprimez-les avec &lt;code&gt;sudo rm&lt;/code&gt; si
+vous le souhaitez.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="install-the-helper-and-run"&gt;Installer le helper et lancer l&amp;rsquo;application&lt;span class="hx:absolute hx:-mt-20" id="install-the-helper-and-run"&gt;&lt;/span&gt;
+&lt;a href="#install-the-helper-and-run" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;sudo ./scripts/install-helper.sh https://vpn.example.org &lt;span class="c1"&gt;# more servers may follow&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;open dist/Claimward.app &lt;span class="c1"&gt;# then click Connect&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copier le code"
+aria-label="Copier le code"
+data-copied-label="Copié !"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;L&amp;rsquo;installateur copie le helper dans &lt;code&gt;/Library/PrivilegedHelperTools/&lt;/code&gt;, écrit
+&lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt; (appartenant à root, mode &lt;code&gt;0644&lt;/code&gt;)
+avec les serveurs indiqués, et charge le LaunchDaemon &lt;code&gt;com.claimward.helper&lt;/code&gt;.
+Le socket du helper est &lt;code&gt;/var/db/claimward-helper/helper.sock&lt;/code&gt;, &lt;code&gt;0660&lt;/code&gt;,
+&lt;code&gt;root:admin&lt;/code&gt; ; il journalise dans &lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;.
+&lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt; le supprime.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="tenants"&gt;Locataires&lt;span class="hx:absolute hx:-mt-20" id="tenants"&gt;&lt;/span&gt;
+&lt;a href="#tenants" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Une personne appartenant à plusieurs locataires en choisit un dans le menu local &lt;strong&gt;Tenant&lt;/strong&gt; du panneau de détail,
+qui les liste dès que le serveur les a proposés ; &lt;strong&gt;Refresh&lt;/strong&gt; les redemande. Le
+choix vaut pour la session ; une nouvelle connexion l&amp;rsquo;oublie. Un &lt;strong&gt;Connect&lt;/strong&gt; depuis la
+barre des menus que le serveur refuse faute de choix ouvre la fenêtre.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="release"&gt;Publication&lt;span class="hx:absolute hx:-mt-20" id="release"&gt;&lt;/span&gt;
+&lt;a href="#release" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;.github/workflows/release.yml&lt;/code&gt; construit &lt;code&gt;Claimward.dmg&lt;/code&gt; sur les tags &lt;code&gt;v*&lt;/code&gt; et
+le joint à la version publiée. Lorsque les secrets de signature sont définis, il signe l&amp;rsquo;application
+avec un Developer ID, puis notarise et agrafe le DMG ; sans eux, il se rabat
+sur une signature ad hoc, que Gatekeeper bloque sur un DMG téléchargé. Le
+dépôt ne contient aucun secret de signature, si bien que les DMG publiés ne sont
+&lt;strong&gt;ni signés avec un Developer ID, ni notarisés&lt;/strong&gt;. Le DMG contient l&amp;rsquo;application
+(avec le binaire du helper à l&amp;rsquo;intérieur) ; le helper s&amp;rsquo;installe comme
+ci-dessus. L&amp;rsquo;installateur graphique est un second DMG,
+&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt;, lui aussi non signé. La CI ne le construit pas
+encore : il a été joint à la main aux versions v0.13.0 et v0.13.1. Voir
+&lt;a href="#installer"&gt;l&amp;rsquo;installateur&lt;/a&gt;.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-blue-200 hx:bg-blue-100 hx:text-blue-900 hx:dark:border-blue-200/30 hx:dark:bg-blue-900/30 hx:dark:text-blue-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;&lt;strong&gt;Reste à faire :&lt;/strong&gt; le helper installé avec SMJobBless, une version signée avec un
+Developer ID, et le DNS appliqué sur macOS.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="session-et-serveurs"&gt;Session et serveurs&lt;span class="hx:absolute hx:-mt-20" id="session-et-serveurs"&gt;&lt;/span&gt;
+&lt;a href="#session-et-serveurs" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;La session (jetons et clé WireGuard de l&amp;rsquo;appareil) vit dans &lt;code&gt;session.enc&lt;/code&gt;, scellée
+avec AES-GCM ; la clé est conservée dans le &lt;strong&gt;Keychain&lt;/strong&gt; de connexion. Elle n&amp;rsquo;est jamais
+écrite en clair sur le disque et il n&amp;rsquo;y a aucun repli en clair : si le Keychain est
+verrouillé ou indisponible (client v0.5.0 et ultérieur), la connexion échoue avec une erreur
+qui le dit. Un &lt;code&gt;session.json&lt;/code&gt; en &lt;code&gt;0600&lt;/code&gt; d&amp;rsquo;une ancienne version est déplacé dans le
+magasin au premier démarrage, ou supprimé en cas d&amp;rsquo;échec.&lt;/p&gt;
+&lt;p&gt;Le MTU du tunnel est le &lt;code&gt;mtu&lt;/code&gt; du serveur, abaissé pour tenir dans le chemin vers
+le serveur (le MTU de l&amp;rsquo;interface vers son point d&amp;rsquo;accès, moins 60 en IPv4 ou 80
+en IPv6) et jamais inférieur à 1280 (client v0.6.0, &lt;code&gt;pkg/pathmtu&lt;/code&gt;).&lt;/p&gt;
+&lt;p&gt;Le serveur doit être une URL &lt;strong&gt;https&lt;/strong&gt;. Depuis v0.7.0, il n&amp;rsquo;y a plus d&amp;rsquo;API d&amp;rsquo;interface en
+bouclage ni de jeton de lancement : la fenêtre et la logique partagent un seul processus.&lt;/p&gt;</description></item><item><title>Approbation des serveurs</title><link>https://claimward.github.io/docs/v0.9.3/fr/server-approval/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/v0.9.3/fr/server-approval/</guid><description>
+&lt;p&gt;Le helper s&amp;rsquo;exécute en root (SYSTEM sous Windows) et un serveur auprès duquel il
+s&amp;rsquo;enrôle choisit les routes et le pair du tunnel de la machine : un serveur hostile est
+chaque paquet de la machine, envoyé là-bas. Depuis le &lt;strong&gt;client v0.11.0&lt;/strong&gt;, le helper ne
+prend un serveur de l&amp;rsquo;application que si l&amp;rsquo;une de ces conditions est remplie :&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;la configuration de l&amp;rsquo;administrateur le nomme (&lt;code&gt;servers&lt;/code&gt; dans &lt;code&gt;helper.json&lt;/code&gt;,
+désormais facultatif : la &lt;strong&gt;pré-approbation&lt;/strong&gt;) ;&lt;/li&gt;
+&lt;li&gt;il a été &lt;strong&gt;approuvé&lt;/strong&gt; auparavant, et dit toujours ce qu&amp;rsquo;il disait alors ;&lt;/li&gt;
+&lt;li&gt;il est approuvé &lt;strong&gt;maintenant&lt;/strong&gt;, avec le consentement du système d&amp;rsquo;exploitation,
+obtenu par le helper lui-même.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Un indicateur de l&amp;rsquo;application, un champ de la requête ou une affirmation de quelque
+sorte n&amp;rsquo;est jamais un consentement.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="ce-qui-est-demandé-au-système"&gt;Ce qui est demandé au système&lt;span class="hx:absolute hx:-mt-20" id="ce-qui-est-demandé-au-système"&gt;&lt;/span&gt;
+&lt;a href="#ce-qui-est-demand%c3%a9-au-syst%c3%a8me" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Plateforme&lt;/th&gt;
+&lt;th&gt;Consentement&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;macOS&lt;/td&gt;
+&lt;td&gt;droit Authorization Services &lt;code&gt;com.claimward.helper.approve-server&lt;/code&gt;, règle &lt;code&gt;authenticate-admin-nonshared&lt;/code&gt; : nom et mot de passe d&amp;rsquo;un administrateur, à chaque fois. L&amp;rsquo;application obtient l&amp;rsquo;autorisation (&lt;code&gt;macauth.Obtain&lt;/code&gt;) et envoie sa forme externe de 32 octets ; le helper la fait vérifier par le système et la détruit, donc un jeton achète une approbation. Un jeton forgé ne nomme rien dans le système et est refusé&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Linux&lt;/td&gt;
+&lt;td&gt;action polkit &lt;code&gt;com.claimward.helper.approve-server&lt;/code&gt; (&lt;code&gt;auth_admin&lt;/code&gt;), demandée au bus système pour le processus derrière le socket : son pid via &lt;code&gt;SO_PEERCRED&lt;/code&gt; et son heure de démarrage via &lt;code&gt;/proc/&amp;lt;pid&amp;gt;/stat&lt;/code&gt;, ce qui déjoue la réutilisation des pid. Le fichier de politique est livré dans &lt;code&gt;packaging/polkit/&lt;/code&gt; et va dans &lt;code&gt;/usr/share/polkit-1/actions/&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Windows&lt;/td&gt;
+&lt;td&gt;un second socket, &lt;code&gt;C:\ProgramData\Claimward\approve.sock&lt;/code&gt;, dont l&amp;rsquo;ACL ne nomme que SYSTEM et les Administrateurs : un utilisateur standard ne peut s&amp;rsquo;y connecter sans élévation UAC. Seule compte une requête arrivée par là&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Sans autorisateur configuré, le helper refuse toute approbation : il échoue fermé. Une
+requête refusée, ou à laquelle le système ne peut répondre, ne change rien.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="ce-qui-est-retenu"&gt;Ce qui est retenu&lt;span class="hx:absolute hx:-mt-20" id="ce-qui-est-retenu"&gt;&lt;/span&gt;
+&lt;a href="#ce-qui-est-retenu" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Le helper garde les serveurs approuvés dans un fichier que seul root peut écrire :&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Plateforme&lt;/th&gt;
+&lt;th&gt;Fichier&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;macOS&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/var/db/claimward/approved-servers.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Linux&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;/var/lib/claimward/approved-servers.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Windows&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;C:\ProgramData\Claimward\approved-servers.json&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;Chaque entrée est l&amp;rsquo;URL canonique du serveur et le SHA-256 de son &lt;strong&gt;identité de
+découverte&lt;/strong&gt; : son nom et ses fournisseurs d&amp;rsquo;identité (id, genre, émetteur, identifiants
+client). Un serveur qui change l&amp;rsquo;un d&amp;rsquo;eux n&amp;rsquo;est pas celui qui a été approuvé : le helper
+le refuse (&lt;code&gt;server_identity_changed&lt;/code&gt;) jusqu&amp;rsquo;à nouvelle approbation. Que le serveur soit
+exclusif, son logo et les noms d&amp;rsquo;affichage des fournisseurs ne font pas partie de
+l&amp;rsquo;identité, pas plus que son certificat TLS, renouvelé toutes les quelques semaines (la
+connexion est vérifiée contre la PKI web à chaque usage).&lt;/p&gt;
+&lt;p&gt;Le fichier est relu à chaque usage, donc &lt;strong&gt;le supprimer, ou retirer une ligne, révoque
+aussitôt&lt;/strong&gt; ; l&amp;rsquo;action &lt;code&gt;revoke&lt;/code&gt; fait de même pour un serveur. La liste &lt;code&gt;servers&lt;/code&gt; de
+l&amp;rsquo;administrateur n&amp;rsquo;est jamais modifiée par le helper.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="erreurs-vues-par-lapplication"&gt;Erreurs vues par l&amp;rsquo;application&lt;span class="hx:absolute hx:-mt-20" id="erreurs-vues-par-lapplication"&gt;&lt;/span&gt;
+&lt;a href="#erreurs-vues-par-lapplication" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Code&lt;/th&gt;
+&lt;th&gt;Sens&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;server_not_approved&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;le serveur n&amp;rsquo;est ni pré-approuvé ni approuvé : demander à la personne de l&amp;rsquo;approuver&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;server_identity_changed&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;il était approuvé et ne dit plus la même chose : l&amp;rsquo;approuver à nouveau&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;approval_denied&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;le consentement du système n&amp;rsquo;a pas été donné&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 data-hextra-search-id="limites-énoncées"&gt;Limites, énoncées&lt;span class="hx:absolute hx:-mt-20" id="limites-énoncées"&gt;&lt;/span&gt;
+&lt;a href="#limites-%c3%a9nonc%c3%a9es" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;ul&gt;
+&lt;li&gt;Sous macOS, le &lt;strong&gt;texte de l&amp;rsquo;invite est fourni par l&amp;rsquo;application&lt;/strong&gt; qui demande : un
+processus hostile du groupe du socket peut donc faire demander par le système à un
+administrateur d&amp;rsquo;approuver son propre serveur, et un administrateur distrait peut dire
+oui. Le justificatif est celui d&amp;rsquo;un administrateur, jamais mis en cache, et vaut pour
+une approbation.&lt;/li&gt;
+&lt;li&gt;Sous Windows, un processus élevé peut tout approuver, puisqu&amp;rsquo;un administrateur peut de
+toute façon modifier le fichier.&lt;/li&gt;
+&lt;li&gt;Linux n&amp;rsquo;a pas non plus de cache : &lt;code&gt;auth_admin&lt;/code&gt; demande à chaque fois.&lt;/li&gt;
+&lt;/ul&gt;</description></item></channel></rss>
