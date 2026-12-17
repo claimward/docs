@@ -125,44 +125,57 @@ beim ersten Start einmalig migriert, und ihre Sitzung wird vom passenden Server 
 
 ## Mit dem grafischen Installationsprogramm installieren {#installer}
 
-Seit v0.13.0 enthält jedes Release `Claimward-Installer.dmg`
-([neuestes Release](https://github.com/claimward/claimward-vpn-app-osx/releases/latest/download/Claimward-Installer.dmg)).
-Es enthält `Claimward.app` und `Claimward Installer.app`, das wie das
+`Claimward-Installer.dmg` hängt am Release v0.13.1
+([v0.13.1 herunterladen](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.1/Claimward-Installer.dmg)).
+Es wurde von Hand an v0.13.0 und v0.13.1 gehängt; CI baut es noch nicht. Es
+enthält `Claimward.app` und `Claimward Installer.app`, das wie das
 Installationsprogramm des Systems die Schritte Einführung, Zielvolume,
 Installation und Zusammenfassung durchläuft.
 
-1. **Öffnen Sie das DMG und dann `Claimward Installer`.** Das DMG ist **weder mit
-   einer Developer ID signiert noch notarisiert** (interner Gebrauch); macOS
-   blockiert daher den ersten Start. Klicken Sie mit der rechten Maustaste auf
-   `Claimward Installer` und wählen Sie **Open**, oder versuchen Sie einmal, es
-   zu öffnen, und gehen Sie dann zu System Settings > Privacy & Security >
-   Security und klicken Sie auf **Open Anyway** (Bezeichnungen auf Englisch
-   zitiert, wie in Apples Anleitung; laut Apple bleibt die Schaltfläche etwa
-   eine Stunde nach dem Versuch verfügbar; macOS fragt danach nach Ihrem
-   Anmeldepasswort). Deaktivieren Sie Gatekeeper nicht. Apples eigene Schritte
-   stehen in
+1. **Prüfen Sie den Download.** Das DMG ist **weder mit einer Developer ID
+   signiert noch notarisiert** (interner Gebrauch); nur Sie selbst
+   authentifizieren es. Führen Sie
+   `shasum -a 256 ~/Downloads/Claimward-Installer.dmg` aus: Das Ergebnis muss
+   dem Hash entsprechen, den GitHub für die Datei auf der Release-Seite anzeigt,
+   für v0.13.1 also
+   `c516211e4aacf4ba5c5853aa4e5c725765cc3d3e86a036b439089fc7deb4a7d0`.
+2. **Öffnen Sie das DMG und dann `Claimward Installer`.** macOS blockiert den
+   ersten Start. Versuchen Sie einmal, es zu öffnen, gehen Sie dann zu System
+   Settings > Privacy & Security > Security und klicken Sie auf **Open Anyway**
+   (Bezeichnungen auf Englisch zitiert, wie in Apples Anleitung; laut Apple
+   bleibt die Schaltfläche etwa eine Stunde nach dem Versuch verfügbar; macOS
+   fragt danach nach Ihrem Anmeldepasswort). Tun Sie das nur für eine Datei,
+   deren Hash übereinstimmte. Deaktivieren Sie Gatekeeper nicht. Apples eigene
+   Schritte stehen in
    [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) (englisch).
-2. **Ziel:** `/Applications` (Standard, für alle Benutzer), `~/Applications`
+3. **Ziel:** `/Applications` (Standard, für alle Benutzer), `~/Applications`
    (nur angeboten, wenn es schon existiert) oder ein beliebiger anderer Ordner,
-   dessen vollständigen Pfad Sie eingeben.
-3. **Install** verlangt die Genehmigung eines Administrators (der Systemdialog,
-   mit Touch ID oder Passwort), kopiert `Claimward.app`, installiert den
-   privilegierten Helper und startet ihn. Erfolg wird erst gemeldet, wenn der
-   Helper auf seinem Socket antwortet. Unabhängig vom Ziel liegt der Helper
-   selbst immer in `/Library/PrivilegedHelperTools/claimward-helper`
-   (`root:wheel`), nie in einem Ordner, in den ein Benutzer schreiben kann. Ein
-   erneuter Start des Installationsprogramms aktualisiert an Ort und Stelle.
+   dessen vollständigen Pfad Sie eingeben (er muss schon existieren, und kein
+   Teil des Pfads darf ein symbolischer Link sein).
+4. **Install** verlangt die Genehmigung eines Administrators (der Systemdialog,
+   mit Touch ID oder Passwort). Für `/Applications` kopiert der privilegierte
+   Schritt `Claimward.app` und installiert den Helper. Bei jedem anderen Ordner
+   wird die App zuerst ohne Privilegien kopiert, und erst danach installiert die
+   Genehmigung den Helper: Brechen Sie den Dialog ab oder wird der Helper
+   abgelehnt, bleibt die App in diesem Ordner, und der Helper ist nicht
+   installiert. Erfolg wird erst gemeldet, wenn der Helper auf seinem Socket
+   antwortet. Unabhängig vom Ziel liegt der Helper selbst immer in
+   `/Library/PrivilegedHelperTools/claimward-helper` (`root:wheel`), nie in
+   einem Ordner, in den ein Benutzer schreiben kann. Ein erneuter Start des
+   Installationsprogramms aktualisiert an Ort und Stelle.
 
-**Worauf das Installationsprogramm vertraut.** Ein SHA-256 des Helpers und seiner
-`helper.json` wird beim Bauen in das Installationsprogramm eingebaut. Als root
-kopiert das Installationsprogramm beide in einen Ordner, den nur root betreten
-kann, berechnet den Hash dieser Kopie und installiert nur von ihr. Ein Helper,
-der nicht zum Hash passt, oder eine fehlende `helper.json` wird **mit einer
-Fehlermeldung abgelehnt, und es wird nichts installiert**; dasselbe gilt für ein
-ohne Hash gebautes Installationsprogramm. Ein vor dem Start ausgetauschtes
-Installationsprogramm trägt seinen eigenen Hash und ist nicht erkennbar: ein
-nicht signiertes DMG wird nur für den internen Gebrauch akzeptiert, beziehen
-Sie es über einen vertrauenswürdigen Kanal.
+**Worauf das Installationsprogramm vertraut.** Ein SHA-256 des Helpers wird beim
+Bauen in das Installationsprogramm eingebaut; der von `helper.json` nur, wenn
+der Build `SERVERS=` setzt. Als root kopiert das Installationsprogramm die
+festgelegten Dateien in einen Ordner, den nur root betreten kann, berechnet den
+Hash dieser Kopie und installiert nur von ihr. Ein Helper, der nicht zu seinem
+Hash passt, wird **mit einer Fehlermeldung abgelehnt, und der Helper wird nicht
+installiert**; dasselbe gilt für eine fehlende `helper.json`, wenn ihr Hash
+festgelegt ist. Die App selbst ist nicht festgelegt, und eine vorhandene
+`helper.json` bleibt bei einem Update erhalten. Diese Festlegung schützt den
+Helper vor einer im Bundle ausgetauschten Datei; sie authentifiziert den
+Download **nicht**. Ein vor dem Start ausgetauschtes Installationsprogramm
+trägt seinen eigenen Hash und ist nicht erkennbar, daher die Prüfung oben.
 
 **Deinstallation.** Öffnen Sie das Installationsprogramm erneut und wählen Sie
 **Uninstall from this destination**: Es entfernt den Helper, den LaunchDaemon,
@@ -170,7 +183,10 @@ den Socket und die App dieses Ziels (bei einem eigenen Ordner nur das
 `Claimward.app` dieses Ordners; `/Applications` wird nie angefasst). Um nur den
 Helper von Hand zu entfernen, führen Sie `sudo ./scripts/uninstall-helper.sh`
 aus dem Repository aus: Es entlädt den Daemon und löscht das Plist, das
-Helper-Binary und das Socket-Verzeichnis.
+Helper-Binary und das Socket-Verzeichnis. In beiden Fällen bleiben zwei Dateien
+zurück: die genehmigten Server in
+`/Library/Application Support/Claimward/helper.json` und das Protokoll
+`/var/log/claimward-helper.log`. Löschen Sie sie bei Bedarf mit `sudo rm`.
 
 ## Den Helper installieren und starten {#install-the-helper-and-run}
 
@@ -199,11 +215,13 @@ Menüleiste, das der Server mangels Auswahl ablehnt, öffnet das Fenster.
 hängt es an das Release an. Wenn die Signatur-Secrets gesetzt sind, signiert es die App
 mit einer Developer ID und lässt das DMG notarisieren und versieht es mit dem Ticket (Stapling); ohne sie weicht es
 auf eine Ad-hoc-Signatur aus, die Gatekeeper bei einem heruntergeladenen DMG blockiert. Das
-Repository enthält keine Signatur-Secrets, daher sind die veröffentlichten DMGs (v0.1.0 und
-v0.2.0) **ad hoc signiert und nicht notarisiert**. Das DMG enthält die App (mit dem Helper-Binary darin); der
-Helper wird wie oben beschrieben installiert. Das grafische Installationsprogramm
-ist ein zweites DMG, `Claimward-Installer.dmg` (ab v0.13.0), das ebenfalls am
-Release hängt und nicht signiert ist; siehe [das Installationsprogramm](#installer).
+Repository enthält keine Signatur-Secrets, daher sind die veröffentlichten DMGs
+**weder mit einer Developer ID signiert noch notarisiert**. Das DMG enthält die
+App (mit dem Helper-Binary darin); der Helper wird wie oben beschrieben
+installiert. Das grafische Installationsprogramm ist ein zweites DMG,
+`Claimward-Installer.dmg`, ebenfalls nicht signiert. CI baut es noch nicht: Es
+wurde von Hand an v0.13.0 und v0.13.1 gehängt. Siehe
+[das Installationsprogramm](#installer).
 
 {{< callout type="info" >}}
 **Noch ausstehend:** der mit SMJobBless installierte Helper, ein mit einer

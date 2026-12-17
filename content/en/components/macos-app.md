@@ -124,37 +124,50 @@ once, on first start, and its session is adopted by the matching server.
 
 ## Install with the graphical installer {#installer}
 
-Since v0.13.0 each release carries `Claimward-Installer.dmg`
-([latest release](https://github.com/claimward/claimward-vpn-app-osx/releases/latest/download/Claimward-Installer.dmg)).
-It holds `Claimward.app` and `Claimward Installer.app`, which walks through
+`Claimward-Installer.dmg` is attached to the v0.13.1 release
+([download v0.13.1](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.1/Claimward-Installer.dmg)).
+It was attached by hand to v0.13.0 and v0.13.1; CI does not build it yet. It
+holds `Claimward.app` and `Claimward Installer.app`, which walks through
 Introduction, Destination, Install and Summary, like the system Installer.
 
-1. **Open the DMG, then open `Claimward Installer`.** The DMG is **not signed
-   with a Developer ID and not notarized** (internal use), so macOS blocks the
-   first launch. Right-click `Claimward Installer` and choose **Open**, or try
-   to open it once and then go to System Settings > Privacy & Security >
-   Security and click **Open Anyway** (Apple says the button stays available
-   for about an hour after the attempt; macOS then asks for your login
-   password). Do not disable Gatekeeper. Apple's own steps are in
+1. **Verify the download.** The DMG is **not signed with a Developer ID and not
+   notarized** (internal use), so nothing but you authenticates it. Run
+   `shasum -a 256 ~/Downloads/Claimward-Installer.dmg`: the result must equal
+   the digest GitHub shows for the file on the release page, which for v0.13.1
+   is `c516211e4aacf4ba5c5853aa4e5c725765cc3d3e86a036b439089fc7deb4a7d0`.
+2. **Open the DMG, then open `Claimward Installer`.** macOS blocks the first
+   launch. Try to open it once, then go to System Settings > Privacy &
+   Security > Security and click **Open Anyway** (Apple says the button stays
+   available for about an hour after the attempt; macOS then asks for your
+   login password). Do this only for a file whose digest matched. Do not
+   disable Gatekeeper. Apple's own steps are in
    [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
-2. **Destination:** `/Applications` (the default, for all users),
+3. **Destination:** `/Applications` (the default, for all users),
    `~/Applications` (offered only if it already exists), or any other folder
-   whose full path you type.
-3. **Install** asks for administrator approval (the system dialog, with Touch ID
-   or your password), copies `Claimward.app`, installs the privileged helper
-   and starts it. Success is reported only once the helper answers on its
-   socket. Whatever the destination, the helper itself always goes to
-   `/Library/PrivilegedHelperTools/claimward-helper` (`root:wheel`), never to a
-   folder a user can write. Running the installer again upgrades in place.
+   whose full path you type (it must already exist, and no part of its path may
+   be a symbolic link).
+4. **Install** asks for administrator approval (the system dialog, with Touch ID
+   or your password). For `/Applications` the privileged step copies
+   `Claimward.app` and installs the helper. For any other folder the app is
+   copied first, without privileges, and only then does the approval install
+   the helper: if you cancel the dialog, or the helper is refused, the app
+   stays in that folder and the helper is not installed. Success is reported
+   only once the helper answers on its socket. Whatever the destination, the
+   helper itself always goes to `/Library/PrivilegedHelperTools/claimward-helper`
+   (`root:wheel`), never to a folder a user can write. Running the installer
+   again upgrades in place.
 
-**What the installer trusts.** A SHA-256 of the helper and of its
-`helper.json` is baked into the installer when it is built. As root, the
-installer copies both into a folder only root can enter, hashes that copy and
-installs from that copy only. A helper that does not match the digest, or a
-missing `helper.json`, is **refused with an error and nothing is installed**; so
-is an installer built without a digest. An installer swapped before you launch
-it carries its own digest and cannot be detected: an unsigned DMG is accepted
-for internal use only, so get it from a channel you trust.
+**What the installer trusts.** A SHA-256 of the helper is baked into the
+installer when it is built; the one of `helper.json` is baked in only when the
+build sets `SERVERS=`. As root, the installer copies the pinned files into a
+folder only root can enter, hashes that copy and installs from that copy only.
+A helper that does not match its digest is **refused with an error and the
+helper is not installed**; so is a missing `helper.json` when its digest is
+pinned. The app bundle itself is not pinned, and an existing `helper.json` is
+kept on upgrade. This pin protects the helper against a swapped file inside the
+bundle; it does **not** authenticate the download. An installer swapped before
+you launch it carries its own digest and cannot be detected, which is why the
+digest check above matters.
 
 **Uninstall.** Reopen the installer and choose **Uninstall from this
 destination**: it removes the helper, the LaunchDaemon, the socket and the
@@ -162,7 +175,10 @@ app of that destination (for a folder of your own, only that folder's
 `Claimward.app`; `/Applications` is never touched). To remove the helper alone
 by hand, run `sudo ./scripts/uninstall-helper.sh` from the repository: it
 unloads the daemon and deletes the plist, the helper binary and the socket
-directory.
+directory. Both ways leave two files behind: the approved servers in
+`/Library/Application Support/Claimward/helper.json` and the log
+`/var/log/claimward-helper.log`. Delete them with `sudo rm` if you want them
+gone.
 
 ## Install the helper and run
 
@@ -191,11 +207,12 @@ menu bar that the server refuses for want of a choice opens the window.
 attaches it to the release. When the signing secrets are set it signs the app
 with a Developer ID and notarizes and staples the DMG; without them it falls
 back to an ad-hoc signature, which Gatekeeper blocks on a downloaded DMG. The
-repository holds no signing secrets, so the published DMGs (v0.1.0 and
-v0.2.0) are **ad-hoc signed and not notarized**. The DMG holds the app (with the helper binary inside it); the
-helper is installed as above. The graphical installer is a second DMG,
-`Claimward-Installer.dmg` (v0.13.0 and later), attached to the release and also
-unsigned; see [the installer](#installer).
+repository holds no signing secrets, so the published DMGs are **not signed
+with a Developer ID and not notarized**. The DMG holds the app (with the helper
+binary inside it); the helper is installed as above. The graphical installer is
+a second DMG, `Claimward-Installer.dmg`, also unsigned. CI does not build it
+yet: it was attached by hand to v0.13.0 and v0.13.1. See
+[the installer](#installer).
 
 {{< callout type="info" >}}
 **Still to come:** the helper installed with SMJobBless, a release signed with a
