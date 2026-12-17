@@ -7,7 +7,7 @@ tags: [macos, app, helper, go-widgets]
 ---
 
 [`claimward-vpn-app-osx`](https://github.com/claimward/claimward-vpn-app-osx)
-**v0.12.0** ist eine native, in Go geschriebene App: ein Fenster und ein Menüleisten-Symbol,
+**v0.13.1** ist eine native, in Go geschriebene App: ein Fenster und ein Menüleisten-Symbol,
 mit [go-widgets](https://github.com/go-widgets) gezeichnet, mit den `NSTextField` und
 `NSPopUpButton` des Systems für die Eingaben. Es gibt keine Webview, keinen lokalen
 Webserver und kein JavaScript (vor v0.7.0 war das Fenster eine Svelte-Seite in einer
@@ -123,6 +123,55 @@ Builds (Client v0.9.0 und früher) lasen stattdessen `server_url`, `provider`,
 `github_client_id`, `oidc_issuer` und `oidc_client_id`; eine Datei in diesem Format wird
 beim ersten Start einmalig migriert, und ihre Sitzung wird vom passenden Server übernommen.
 
+## Mit dem grafischen Installationsprogramm installieren {#installer}
+
+Seit v0.13.0 enthält jedes Release `Claimward-Installer.dmg`
+([neuestes Release](https://github.com/claimward/claimward-vpn-app-osx/releases/latest/download/Claimward-Installer.dmg)).
+Es enthält `Claimward.app` und `Claimward Installer.app`, das wie das
+Installationsprogramm des Systems die Schritte Einführung, Zielvolume,
+Installation und Zusammenfassung durchläuft.
+
+1. **Öffnen Sie das DMG und dann `Claimward Installer`.** Das DMG ist **weder mit
+   einer Developer ID signiert noch notarisiert** (interner Gebrauch); macOS
+   blockiert daher den ersten Start. Klicken Sie mit der rechten Maustaste auf
+   `Claimward Installer` und wählen Sie **Open**, oder versuchen Sie einmal, es
+   zu öffnen, und gehen Sie dann zu System Settings > Privacy & Security >
+   Security und klicken Sie auf **Open Anyway** (Bezeichnungen auf Englisch
+   zitiert, wie in Apples Anleitung; laut Apple bleibt die Schaltfläche etwa
+   eine Stunde nach dem Versuch verfügbar; macOS fragt danach nach Ihrem
+   Anmeldepasswort). Deaktivieren Sie Gatekeeper nicht. Apples eigene Schritte
+   stehen in
+   [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) (englisch).
+2. **Ziel:** `/Applications` (Standard, für alle Benutzer), `~/Applications`
+   (nur angeboten, wenn es schon existiert) oder ein beliebiger anderer Ordner,
+   dessen vollständigen Pfad Sie eingeben.
+3. **Install** verlangt die Genehmigung eines Administrators (der Systemdialog,
+   mit Touch ID oder Passwort), kopiert `Claimward.app`, installiert den
+   privilegierten Helper und startet ihn. Erfolg wird erst gemeldet, wenn der
+   Helper auf seinem Socket antwortet. Unabhängig vom Ziel liegt der Helper
+   selbst immer in `/Library/PrivilegedHelperTools/claimward-helper`
+   (`root:wheel`), nie in einem Ordner, in den ein Benutzer schreiben kann. Ein
+   erneuter Start des Installationsprogramms aktualisiert an Ort und Stelle.
+
+**Worauf das Installationsprogramm vertraut.** Ein SHA-256 des Helpers und seiner
+`helper.json` wird beim Bauen in das Installationsprogramm eingebaut. Als root
+kopiert das Installationsprogramm beide in einen Ordner, den nur root betreten
+kann, berechnet den Hash dieser Kopie und installiert nur von ihr. Ein Helper,
+der nicht zum Hash passt, oder eine fehlende `helper.json` wird **mit einer
+Fehlermeldung abgelehnt, und es wird nichts installiert**; dasselbe gilt für ein
+ohne Hash gebautes Installationsprogramm. Ein vor dem Start ausgetauschtes
+Installationsprogramm trägt seinen eigenen Hash und ist nicht erkennbar: ein
+nicht signiertes DMG wird nur für den internen Gebrauch akzeptiert, beziehen
+Sie es über einen vertrauenswürdigen Kanal.
+
+**Deinstallation.** Öffnen Sie das Installationsprogramm erneut und wählen Sie
+**Uninstall from this destination**: Es entfernt den Helper, den LaunchDaemon,
+den Socket und die App dieses Ziels (bei einem eigenen Ordner nur das
+`Claimward.app` dieses Ordners; `/Applications` wird nie angefasst). Um nur den
+Helper von Hand zu entfernen, führen Sie `sudo ./scripts/uninstall-helper.sh`
+aus dem Repository aus: Es entlädt den Daemon und löscht das Plist, das
+Helper-Binary und das Socket-Verzeichnis.
+
 ## Den Helper installieren und starten {#install-the-helper-and-run}
 
 ```sh
@@ -133,7 +182,7 @@ open dist/Claimward.app                                    # then click Connect
 Das Installationsprogramm kopiert den Helper nach `/Library/PrivilegedHelperTools/`, schreibt
 `/Library/Application Support/Claimward/helper.json` (gehört root, Modus `0644`)
 mit den angegebenen Servern und lädt den LaunchDaemon `com.claimward.helper`.
-Der Socket des Helpers ist `/var/run/claimward-helper.sock`, `0660`,
+Der Socket des Helpers ist `/var/db/claimward-helper/helper.sock`, `0660`,
 `root:admin`; er protokolliert nach `/var/log/claimward-helper.log`.
 `sudo ./scripts/uninstall-helper.sh` entfernt ihn.
 
@@ -152,7 +201,9 @@ mit einer Developer ID und lässt das DMG notarisieren und versieht es mit dem T
 auf eine Ad-hoc-Signatur aus, die Gatekeeper bei einem heruntergeladenen DMG blockiert. Das
 Repository enthält keine Signatur-Secrets, daher sind die veröffentlichten DMGs (v0.1.0 und
 v0.2.0) **ad hoc signiert und nicht notarisiert**. Das DMG enthält die App (mit dem Helper-Binary darin); der
-Helper wird wie oben beschrieben installiert.
+Helper wird wie oben beschrieben installiert. Das grafische Installationsprogramm
+ist ein zweites DMG, `Claimward-Installer.dmg` (ab v0.13.0), das ebenfalls am
+Release hängt und nicht signiert ist; siehe [das Installationsprogramm](#installer).
 
 {{< callout type="info" >}}
 **Noch ausstehend:** der mit SMJobBless installierte Helper, ein mit einer
