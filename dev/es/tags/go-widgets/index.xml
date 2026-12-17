@@ -1,6 +1,6 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Go-Widgets</title><link>https://claimward.github.io/docs/dev/es/tags/go-widgets/</link><description>Recent content in Go-Widgets on Claimward</description><generator>Hugo -- gohugo.io</generator><language>es</language><atom:link href="https://claimward.github.io/docs/dev/es/tags/go-widgets/index.xml" rel="self" type="application/rss+xml"/><item><title>Aplicación macOS</title><link>https://claimward.github.io/docs/dev/es/components/macos-app/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/dev/es/components/macos-app/</guid><description>
 &lt;p&gt;&lt;a href="https://github.com/claimward/claimward-vpn-app-osx" target="_blank" rel="noopener"&gt;&lt;code&gt;claimward-vpn-app-osx&lt;/code&gt;&lt;/a&gt;
-&lt;strong&gt;v0.12.0&lt;/strong&gt; es una aplicación nativa escrita en Go: una ventana y un icono de la barra
+&lt;strong&gt;v0.13.1&lt;/strong&gt; es una aplicación nativa escrita en Go: una ventana y un icono de la barra
 de menús, dibujados con &lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets&lt;/a&gt;, con los
 &lt;code&gt;NSTextField&lt;/code&gt; y &lt;code&gt;NSPopUpButton&lt;/code&gt; del sistema para las entradas. No hay webview, ni
 servidor web local, ni JavaScript (antes de v0.7.0 la ventana era una página Svelte en
@@ -139,6 +139,63 @@ proveedor. Las compilaciones anteriores (cliente v0.9.0 y anteriores) leían
 &lt;code&gt;server_url&lt;/code&gt;, &lt;code&gt;provider&lt;/code&gt;, &lt;code&gt;github_client_id&lt;/code&gt;, &lt;code&gt;oidc_issuer&lt;/code&gt; y &lt;code&gt;oidc_client_id&lt;/code&gt;; un archivo
 con ese formato se migra una vez, en el primer arranque, y su sesión la adopta el
 servidor correspondiente.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="installer"&gt;Instalar con el instalador gráfico&lt;span class="hx:absolute hx:-mt-20" id="installer"&gt;&lt;/span&gt;
+&lt;a href="#installer" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt; está adjunto a la versión v0.13.1
+(&lt;a href="https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.1/Claimward-Installer.dmg" target="_blank" rel="noopener"&gt;descargar la v0.13.1&lt;/a&gt;).
+Se adjuntó a mano a las versiones v0.13.0 y v0.13.1; la CI aún no lo compila.
+Contiene &lt;code&gt;Claimward.app&lt;/code&gt; y &lt;code&gt;Claimward Installer.app&lt;/code&gt;, que recorre los pasos
+Introducción, Destino, Instalación y Resumen, como el Instalador del sistema.&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Verifique la descarga.&lt;/strong&gt; El DMG &lt;strong&gt;no está firmado con un Developer ID ni
+notarizado&lt;/strong&gt; (uso interno): nada más que usted lo autentica. Ejecute
+&lt;code&gt;shasum -a 256 ~/Downloads/Claimward-Installer.dmg&lt;/code&gt;: el resultado debe ser
+igual al hash que GitHub muestra para el archivo en la página de la versión,
+que para la v0.13.1 es
+&lt;code&gt;c516211e4aacf4ba5c5853aa4e5c725765cc3d3e86a036b439089fc7deb4a7d0&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Abra el DMG y luego &lt;code&gt;Claimward Installer&lt;/code&gt;.&lt;/strong&gt; macOS bloquea el primer
+arranque. Intente abrirlo una vez, vaya a System Settings &amp;gt; Privacy &amp;amp;
+Security &amp;gt; Security y pulse &lt;strong&gt;Open Anyway&lt;/strong&gt; (rótulos citados en inglés, como en
+la guía de Apple; según Apple, el botón sigue disponible alrededor de una
+hora tras el intento; macOS pide entonces su contraseña de inicio de sesión).
+Hágalo solo con un archivo cuyo hash coincidió. No desactive Gatekeeper. Los
+pasos de Apple están en
+&lt;a href="https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac" target="_blank" rel="noopener"&gt;Open a Mac app from an unknown developer&lt;/a&gt; (en inglés).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Destino:&lt;/strong&gt; &lt;code&gt;/Applications&lt;/code&gt; (por defecto, para todos los usuarios),
+&lt;code&gt;~/Applications&lt;/code&gt; (solo se ofrece si ya existe), o cualquier otra carpeta cuya
+ruta completa escriba (debe existir ya, y ningún tramo de la ruta puede ser
+un enlace simbólico).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Install&lt;/strong&gt; pide la autorización de un administrador (el cuadro de diálogo del
+sistema, con Touch ID o su contraseña). Para &lt;code&gt;/Applications&lt;/code&gt;, el paso
+privilegiado copia &lt;code&gt;Claimward.app&lt;/code&gt; e instala el helper. Para cualquier otra
+carpeta, la aplicación se copia primero sin privilegios y solo después la
+autorización instala el helper: si cancela el cuadro de diálogo, o el helper
+se rechaza, la aplicación queda en esa carpeta y el helper no se instala. El
+éxito solo se anuncia cuando el helper responde en su socket. Sea cual sea el
+destino, el propio helper va siempre a
+&lt;code&gt;/Library/PrivilegedHelperTools/claimward-helper&lt;/code&gt; (&lt;code&gt;root:wheel&lt;/code&gt;), nunca a una
+carpeta donde un usuario pueda escribir. Volver a ejecutar el instalador
+actualiza en el sitio.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;&lt;strong&gt;En qué confía el instalador.&lt;/strong&gt; Un SHA-256 del helper se integra en el
+instalador al compilarlo; el de &lt;code&gt;helper.json&lt;/code&gt; solo si la compilación define
+&lt;code&gt;SERVERS=&lt;/code&gt;. Como root, el instalador copia los archivos fijados a una carpeta en
+la que solo root puede entrar, calcula el hash de esa copia e instala
+únicamente a partir de ella. Un helper que no coincide con su hash se &lt;strong&gt;rechaza
+con un error y el helper no se instala&lt;/strong&gt;; lo mismo ocurre con un &lt;code&gt;helper.json&lt;/code&gt;
+ausente cuando su hash está fijado. La aplicación en sí no está fijada, y un
+&lt;code&gt;helper.json&lt;/code&gt; existente se conserva al actualizar. Esta fijación protege el
+helper frente a un archivo sustituido dentro del paquete; &lt;strong&gt;no&lt;/strong&gt; autentica la
+descarga. Un instalador sustituido antes de ejecutarlo lleva su propio hash y no
+es detectable, de ahí la verificación anterior.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Desinstalación.&lt;/strong&gt; Vuelva a abrir el instalador y elija &lt;strong&gt;Uninstall from this
+destination&lt;/strong&gt;: elimina el helper, el LaunchDaemon, el socket y la aplicación de
+ese destino (para una carpeta propia, solo el &lt;code&gt;Claimward.app&lt;/code&gt; de esa carpeta;
+&lt;code&gt;/Applications&lt;/code&gt; nunca se toca). Para eliminar solo el helper a mano, ejecute
+&lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt; desde el repositorio: descarga el daemon y
+borra el plist, el binario del helper y el directorio del socket. En ambos casos
+quedan dos archivos: los servidores aprobados en
+&lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt; y el registro
+&lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;. Bórrelos con &lt;code&gt;sudo rm&lt;/code&gt; si lo desea.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="install-the-helper-and-run"&gt;Instalar el helper y ejecutar&lt;span class="hx:absolute hx:-mt-20" id="install-the-helper-and-run"&gt;&lt;/span&gt;
 &lt;a href="#install-the-helper-and-run" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;sudo ./scripts/install-helper.sh https://vpn.example.org &lt;span class="c1"&gt;# more servers may follow&lt;/span&gt;
@@ -157,7 +214,7 @@ data-copied-label="¡Copiado!"
 &lt;p&gt;El instalador copia el helper en &lt;code&gt;/Library/PrivilegedHelperTools/&lt;/code&gt;, escribe
 &lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt; (propiedad de root, modo &lt;code&gt;0644&lt;/code&gt;)
 con los servidores indicados, y carga el LaunchDaemon &lt;code&gt;com.claimward.helper&lt;/code&gt;.
-El socket del helper es &lt;code&gt;/var/run/claimward-helper.sock&lt;/code&gt;, &lt;code&gt;0660&lt;/code&gt;,
+El socket del helper es &lt;code&gt;/var/db/claimward-helper/helper.sock&lt;/code&gt;, &lt;code&gt;0660&lt;/code&gt;,
 &lt;code&gt;root:admin&lt;/code&gt;; registra en &lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;.
 &lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt; lo elimina.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="tenants"&gt;Inquilinos&lt;span class="hx:absolute hx:-mt-20" id="tenants"&gt;&lt;/span&gt;
@@ -170,9 +227,13 @@ barra de menús que el servidor rechaza a falta de elección abre la ventana.&lt
 lo adjunta a la versión publicada. Cuando los secretos de firma están definidos, firma la aplicación
 con un Developer ID y notariza y grapa (staple) el DMG; sin ellos recurre
 a una firma ad hoc, que Gatekeeper bloquea en un DMG descargado. El
-repositorio no contiene secretos de firma, por lo que los DMG publicados (v0.1.0 y
-v0.2.0) están &lt;strong&gt;firmados ad hoc y no notarizados&lt;/strong&gt;. El DMG contiene la aplicación (con el binario del helper dentro); el
-helper se instala como se ha descrito más arriba.&lt;/p&gt;
+repositorio no contiene secretos de firma, por lo que los DMG publicados &lt;strong&gt;no
+están firmados con un Developer ID ni notarizados&lt;/strong&gt;. El DMG contiene la
+aplicación (con el binario del helper dentro); el helper se instala como se ha
+descrito más arriba. El instalador gráfico es un segundo DMG,
+&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt;, también sin firmar. La CI aún no lo compila: se
+adjuntó a mano a las versiones v0.13.0 y v0.13.1. Véase
+&lt;a href="#installer"&gt;el instalador&lt;/a&gt;.&lt;/p&gt;
 &lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-blue-200 hx:bg-blue-100 hx:text-blue-900 hx:dark:border-blue-200/30 hx:dark:bg-blue-900/30 hx:dark:text-blue-200"&gt;
 &lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/&gt;&lt;/svg&gt;&lt;/div&gt;
 &lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;

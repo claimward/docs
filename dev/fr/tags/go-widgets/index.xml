@@ -1,6 +1,6 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Go-Widgets</title><link>https://claimward.github.io/docs/dev/fr/tags/go-widgets/</link><description>Recent content in Go-Widgets on Claimward</description><generator>Hugo -- gohugo.io</generator><language>fr</language><atom:link href="https://claimward.github.io/docs/dev/fr/tags/go-widgets/index.xml" rel="self" type="application/rss+xml"/><item><title>Application macOS</title><link>https://claimward.github.io/docs/dev/fr/components/macos-app/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/dev/fr/components/macos-app/</guid><description>
 &lt;p&gt;&lt;a href="https://github.com/claimward/claimward-vpn-app-osx" target="_blank" rel="noopener"&gt;&lt;code&gt;claimward-vpn-app-osx&lt;/code&gt;&lt;/a&gt;
-&lt;strong&gt;v0.12.0&lt;/strong&gt; est une application native écrite en Go : une fenêtre et une icône de la
+&lt;strong&gt;v0.13.1&lt;/strong&gt; est une application native écrite en Go : une fenêtre et une icône de la
 barre des menus, dessinées par &lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets&lt;/a&gt;, avec les
 &lt;code&gt;NSTextField&lt;/code&gt; et &lt;code&gt;NSPopUpButton&lt;/code&gt; du système pour les saisies. Il n&amp;rsquo;y a ni webview, ni
 serveur web local, ni JavaScript (avant v0.7.0, la fenêtre était une page Svelte dans
@@ -138,6 +138,67 @@ indiquée ; avec OIDC, le navigateur ouvre la page de connexion du fournisseur. 
 versions plus anciennes (client v0.9.0 et antérieur) lisaient &lt;code&gt;server_url&lt;/code&gt;, &lt;code&gt;provider&lt;/code&gt;,
 &lt;code&gt;github_client_id&lt;/code&gt;, &lt;code&gt;oidc_issuer&lt;/code&gt; et &lt;code&gt;oidc_client_id&lt;/code&gt; ; un fichier de ce format est migré
 une fois, au premier démarrage, et sa session est reprise par le serveur correspondant.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="installer"&gt;Installer avec l&amp;rsquo;installateur graphique&lt;span class="hx:absolute hx:-mt-20" id="installer"&gt;&lt;/span&gt;
+&lt;a href="#installer" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt; est joint à la version v0.13.1
+(&lt;a href="https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.1/Claimward-Installer.dmg" target="_blank" rel="noopener"&gt;télécharger la v0.13.1&lt;/a&gt;).
+Il a été joint à la main aux versions v0.13.0 et v0.13.1 ; la CI ne le construit
+pas encore. Il contient &lt;code&gt;Claimward.app&lt;/code&gt; et &lt;code&gt;Claimward Installer.app&lt;/code&gt;, qui déroule
+les étapes Introduction, Destination, Installation et Résumé, comme l&amp;rsquo;Installateur
+du système.&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Vérifiez le téléchargement.&lt;/strong&gt; Le DMG n&amp;rsquo;est &lt;strong&gt;ni signé avec un Developer ID,
+ni notarisé&lt;/strong&gt; (usage interne) : rien d&amp;rsquo;autre que vous n&amp;rsquo;en garantit
+l&amp;rsquo;authenticité. Lancez
+&lt;code&gt;shasum -a 256 ~/Downloads/Claimward-Installer.dmg&lt;/code&gt; : le résultat doit être
+égal à l&amp;rsquo;empreinte que GitHub affiche pour le fichier sur la page de la
+version, soit, pour la v0.13.1,
+&lt;code&gt;c516211e4aacf4ba5c5853aa4e5c725765cc3d3e86a036b439089fc7deb4a7d0&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ouvrez le DMG, puis &lt;code&gt;Claimward Installer&lt;/code&gt;.&lt;/strong&gt; macOS bloque le premier
+lancement. Essayez de l&amp;rsquo;ouvrir une fois, puis allez dans System Settings &amp;gt;
+Privacy &amp;amp; Security &amp;gt; Security et cliquez sur &lt;strong&gt;Open Anyway&lt;/strong&gt; (intitulés
+cités en anglais, comme dans le guide d&amp;rsquo;Apple ; selon Apple, le bouton reste
+disponible environ une heure après la tentative ; macOS demande ensuite votre
+mot de passe de session). Ne le faites que pour un fichier dont l&amp;rsquo;empreinte
+correspondait. Ne désactivez pas Gatekeeper. Les étapes d&amp;rsquo;Apple sont dans
+&lt;a href="https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac" target="_blank" rel="noopener"&gt;Open a Mac app from an unknown developer&lt;/a&gt; (en anglais).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Destination :&lt;/strong&gt; &lt;code&gt;/Applications&lt;/code&gt; (par défaut, pour tous les utilisateurs),
+&lt;code&gt;~/Applications&lt;/code&gt; (proposé seulement s&amp;rsquo;il existe déjà), ou tout autre dossier
+dont vous saisissez le chemin complet (il doit déjà exister et aucun élément
+de son chemin ne doit être un lien symbolique).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Install&lt;/strong&gt; demande l&amp;rsquo;autorisation d&amp;rsquo;un administrateur (la fenêtre du système,
+avec Touch ID ou votre mot de passe). Pour &lt;code&gt;/Applications&lt;/code&gt;, l&amp;rsquo;étape
+privilégiée copie &lt;code&gt;Claimward.app&lt;/code&gt; et installe le helper. Pour tout autre
+dossier, l&amp;rsquo;application est d&amp;rsquo;abord copiée sans privilèges, puis seulement
+l&amp;rsquo;autorisation installe le helper : si vous annulez la fenêtre, ou si le
+helper est refusé, l&amp;rsquo;application reste dans ce dossier et le helper n&amp;rsquo;est
+pas installé. Le succès n&amp;rsquo;est annoncé qu&amp;rsquo;une fois que le helper répond sur
+son socket. Quelle que soit la destination, le helper lui-même va toujours
+dans &lt;code&gt;/Library/PrivilegedHelperTools/claimward-helper&lt;/code&gt; (&lt;code&gt;root:wheel&lt;/code&gt;), jamais
+dans un dossier où un utilisateur peut écrire. Relancer l&amp;rsquo;installateur met
+à jour sur place.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;&lt;strong&gt;Ce à quoi l&amp;rsquo;installateur fait confiance.&lt;/strong&gt; Un SHA-256 du helper est intégré à
+l&amp;rsquo;installateur lors de sa construction ; celui de &lt;code&gt;helper.json&lt;/code&gt; ne l&amp;rsquo;est que si
+la construction définit &lt;code&gt;SERVERS=&lt;/code&gt;. En tant que root, l&amp;rsquo;installateur copie les
+fichiers épinglés dans un dossier que seul root peut entrer, calcule l&amp;rsquo;empreinte
+de cette copie et n&amp;rsquo;installe qu&amp;rsquo;à partir d&amp;rsquo;elle. Un helper qui ne correspond pas
+à son empreinte est &lt;strong&gt;refusé avec une erreur et le helper n&amp;rsquo;est pas installé&lt;/strong&gt; ;
+il en va de même d&amp;rsquo;un &lt;code&gt;helper.json&lt;/code&gt; manquant quand son empreinte est épinglée.
+L&amp;rsquo;application elle-même n&amp;rsquo;est pas épinglée, et un &lt;code&gt;helper.json&lt;/code&gt; existant est
+conservé lors d&amp;rsquo;une mise à jour. Cet épinglage protège le helper contre un
+fichier remplacé dans le paquet ; il n&amp;rsquo;authentifie &lt;strong&gt;pas&lt;/strong&gt; le téléchargement. Un
+installateur remplacé avant son lancement porte sa propre empreinte et n&amp;rsquo;est pas
+détectable, d&amp;rsquo;où l&amp;rsquo;importance de la vérification ci-dessus.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Désinstallation.&lt;/strong&gt; Rouvrez l&amp;rsquo;installateur et choisissez &lt;strong&gt;Uninstall from this
+destination&lt;/strong&gt; : il supprime le helper, le LaunchDaemon, le socket et
+l&amp;rsquo;application de cette destination (pour un dossier de votre choix, seulement le
+&lt;code&gt;Claimward.app&lt;/code&gt; de ce dossier ; &lt;code&gt;/Applications&lt;/code&gt; n&amp;rsquo;est jamais touché). Pour
+supprimer le helper seul à la main, lancez &lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt;
+depuis le dépôt : il décharge le daemon et supprime le plist, le binaire du
+helper et le répertoire du socket. Dans les deux cas, deux fichiers subsistent :
+les serveurs approuvés dans &lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt;
+et le journal &lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;. Supprimez-les avec &lt;code&gt;sudo rm&lt;/code&gt; si
+vous le souhaitez.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="install-the-helper-and-run"&gt;Installer le helper et lancer l&amp;rsquo;application&lt;span class="hx:absolute hx:-mt-20" id="install-the-helper-and-run"&gt;&lt;/span&gt;
 &lt;a href="#install-the-helper-and-run" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
 &lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;sudo ./scripts/install-helper.sh https://vpn.example.org &lt;span class="c1"&gt;# more servers may follow&lt;/span&gt;
@@ -156,7 +217,7 @@ data-copied-label="Copié !"
 &lt;p&gt;L&amp;rsquo;installateur copie le helper dans &lt;code&gt;/Library/PrivilegedHelperTools/&lt;/code&gt;, écrit
 &lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt; (appartenant à root, mode &lt;code&gt;0644&lt;/code&gt;)
 avec les serveurs indiqués, et charge le LaunchDaemon &lt;code&gt;com.claimward.helper&lt;/code&gt;.
-Le socket du helper est &lt;code&gt;/var/run/claimward-helper.sock&lt;/code&gt;, &lt;code&gt;0660&lt;/code&gt;,
+Le socket du helper est &lt;code&gt;/var/db/claimward-helper/helper.sock&lt;/code&gt;, &lt;code&gt;0660&lt;/code&gt;,
 &lt;code&gt;root:admin&lt;/code&gt; ; il journalise dans &lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;.
 &lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt; le supprime.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="tenants"&gt;Locataires&lt;span class="hx:absolute hx:-mt-20" id="tenants"&gt;&lt;/span&gt;
@@ -169,9 +230,13 @@ barre des menus que le serveur refuse faute de choix ouvre la fenêtre.&lt;/p&gt
 le joint à la version publiée. Lorsque les secrets de signature sont définis, il signe l&amp;rsquo;application
 avec un Developer ID, puis notarise et agrafe le DMG ; sans eux, il se rabat
 sur une signature ad hoc, que Gatekeeper bloque sur un DMG téléchargé. Le
-dépôt ne contient aucun secret de signature, si bien que les DMG publiés (v0.1.0 et
-v0.2.0) sont &lt;strong&gt;signés ad hoc et non notarisés&lt;/strong&gt;. Le DMG contient l&amp;rsquo;application (avec le binaire du helper à l&amp;rsquo;intérieur) ; le
-helper s&amp;rsquo;installe comme ci-dessus.&lt;/p&gt;
+dépôt ne contient aucun secret de signature, si bien que les DMG publiés ne sont
+&lt;strong&gt;ni signés avec un Developer ID, ni notarisés&lt;/strong&gt;. Le DMG contient l&amp;rsquo;application
+(avec le binaire du helper à l&amp;rsquo;intérieur) ; le helper s&amp;rsquo;installe comme
+ci-dessus. L&amp;rsquo;installateur graphique est un second DMG,
+&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt;, lui aussi non signé. La CI ne le construit pas
+encore : il a été joint à la main aux versions v0.13.0 et v0.13.1. Voir
+&lt;a href="#installer"&gt;l&amp;rsquo;installateur&lt;/a&gt;.&lt;/p&gt;
 &lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-blue-200 hx:bg-blue-100 hx:text-blue-900 hx:dark:border-blue-200/30 hx:dark:bg-blue-900/30 hx:dark:text-blue-200"&gt;
 &lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/&gt;&lt;/svg&gt;&lt;/div&gt;
 &lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
