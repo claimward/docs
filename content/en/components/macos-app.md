@@ -127,11 +127,11 @@ once, on first start, and its session is adopted by the matching server.
 `Claimward-Installer.dmg` is attached to the v0.13.3 release
 ([download v0.13.3](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.3/Claimward-Installer.dmg)).
 Since v0.13.2, CI builds it on release, stamps it (commit, clean worktree, DMG
-SHA-256) and verifies the stamp before attaching it; earlier releases had it
-attached by hand. v0.13.3 hardens the build-time worktree cleanliness check: it
+SHA-256) and verifies the stamp before attaching it; v0.13.0 and v0.13.1
+had it attached by hand. v0.13.3 hardens the build-time worktree cleanliness check: it
 now decides "clean" from file content, not from cached stat data, and runs no
-filter, hook or fsmonitor defined in the repository configuration. It
-holds `Claimward.app` and `Claimward Installer.app`, which walks through
+filter, hook or fsmonitor defined in the repository configuration. The
+DMG holds `Claimward.app` and `Claimward Installer.app`, which walks through
 Introduction, Destination, Install and Summary, like the system Installer.
 
 1. **Verify the download.** The DMG is **not signed with a Developer ID and not

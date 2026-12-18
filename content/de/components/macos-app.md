@@ -129,11 +129,11 @@ beim ersten Start einmalig migriert, und ihre Sitzung wird vom passenden Server 
 ([v0.13.3 herunterladen](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.3/Claimward-Installer.dmg)).
 Seit v0.13.2 baut CI es bei jedem Release, versieht es mit einem Stempel
 (Commit, sauberer Arbeitsbaum, SHA-256 des DMG) und prüft den Stempel, bevor es
-angehängt wird; frühere Releases bekamen es von Hand. v0.13.3 härtet die
+angehängt wird; v0.13.0 und v0.13.1 bekamen es von Hand. v0.13.3 härtet die
 Prüfung, ob der Arbeitsbaum beim Bauen sauber ist: Sie entscheidet jetzt
 anhand des Dateiinhalts, nicht anhand zwischengespeicherter Stat-Daten, und
 führt keinen in der Repository-Konfiguration definierten Filter, Hook oder
-fsmonitor aus. Es enthält `Claimward.app` und `Claimward Installer.app`, das wie das
+fsmonitor aus. Das DMG enthält `Claimward.app` und `Claimward Installer.app`, das wie das
 Installationsprogramm des Systems die Schritte Einführung, Zielvolume,
 Installation und Zusammenfassung durchläuft.
 

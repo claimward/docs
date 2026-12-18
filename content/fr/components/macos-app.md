@@ -129,11 +129,11 @@ une fois, au premier démarrage, et sa session est reprise par le serveur corres
 ([télécharger la v0.13.3](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.3/Claimward-Installer.dmg)).
 Depuis la v0.13.2, la CI le construit à chaque version, l'estampille (commit,
 arbre de travail propre, SHA-256 du DMG) et vérifie l'estampille avant de le
-joindre ; les versions antérieures l'avaient reçu à la main. La v0.13.3 durcit
+joindre ; les versions v0.13.0 et v0.13.1 l'avaient reçu à la main. La v0.13.3 durcit
 la vérification de propreté de l'arbre de travail à la construction : elle
 décide désormais « propre » d'après le contenu des fichiers, et non d'après des
 données de stat en cache, et n'exécute aucun filtre, hook ou fsmonitor défini
-dans la configuration du dépôt. Il contient `Claimward.app` et `Claimward Installer.app`, qui déroule
+dans la configuration du dépôt. Le DMG contient `Claimward.app` et `Claimward Installer.app`, qui déroule
 les étapes Introduction, Destination, Installation et Résumé, comme l'Installateur
 du système.
 

@@ -130,11 +130,11 @@ servidor correspondiente.
 ([descargar la v0.13.3](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.3/Claimward-Installer.dmg)).
 Desde la v0.13.2, la CI lo compila en cada versión, lo sella (commit, árbol de
 trabajo limpio, SHA-256 del DMG) y verifica el sello antes de adjuntarlo; las
-versiones anteriores lo recibieron a mano. La v0.13.3 refuerza la comprobación
+versiones v0.13.0 y v0.13.1 lo recibieron a mano. La v0.13.3 refuerza la comprobación
 de limpieza del árbol de trabajo en la compilación: ahora decide «limpio» a
 partir del contenido de los archivos, no de datos de stat en caché, y no
 ejecuta ningún filtro, hook ni fsmonitor definido en la configuración del
-repositorio. Contiene `Claimward.app` y `Claimward Installer.app`, que recorre los pasos
+repositorio. El DMG contiene `Claimward.app` y `Claimward Installer.app`, que recorre los pasos
 Introducción, Destino, Instalación y Resumen, como el Instalador del sistema.
 
 1. **Verifique la descarga.** El DMG **no está firmado con un Developer ID ni
