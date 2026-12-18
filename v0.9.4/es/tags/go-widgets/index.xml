@@ -1,0 +1,260 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Go-Widgets</title><link>https://claimward.github.io/docs/v0.9.4/es/tags/go-widgets/</link><description>Recent content in Go-Widgets on Claimward</description><generator>Hugo -- gohugo.io</generator><language>es</language><atom:link href="https://claimward.github.io/docs/v0.9.4/es/tags/go-widgets/index.xml" rel="self" type="application/rss+xml"/><item><title>Aplicación macOS</title><link>https://claimward.github.io/docs/v0.9.4/es/components/macos-app/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/v0.9.4/es/components/macos-app/</guid><description>
+&lt;p&gt;&lt;a href="https://github.com/claimward/claimward-vpn-app-osx" target="_blank" rel="noopener"&gt;&lt;code&gt;claimward-vpn-app-osx&lt;/code&gt;&lt;/a&gt;
+&lt;strong&gt;v0.13.3&lt;/strong&gt; es una aplicación nativa escrita en Go: una ventana y un icono de la barra
+de menús, dibujados con &lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets&lt;/a&gt;, con los
+&lt;code&gt;NSTextField&lt;/code&gt; y &lt;code&gt;NSPopUpButton&lt;/code&gt; del sistema para las entradas. No hay webview, ni
+servidor web local, ni JavaScript (antes de v0.7.0 la ventana era una página Svelte en
+un webview). Su lógica (inicio de sesión, elección del inquilino, conexión) y su helper
+son los compartidos
+&lt;a href="https://claimward.github.io/docs/v0.9.4/es/components/client/"&gt;&lt;code&gt;pkg/appcore&lt;/code&gt; y &lt;code&gt;pkg/helper&lt;/code&gt;&lt;/a&gt;; el modelo de
+vista es &lt;code&gt;pkg/appvm&lt;/code&gt;, el mismo que usan las aplicaciones Linux y Windows.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="design"&gt;Diseño&lt;span class="hx:absolute hx:-mt-20" id="design"&gt;&lt;/span&gt;
+&lt;a href="#design" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; claimward-app (one process, as you)
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ├─ window go-widgets, with NSTextField / NSPopUpButton embedded
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ├─ status item NSStatusItem: status / Open Claimward… / Connect / Disconnect / Quit
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ├─ notifications when the tunnel drops or the session expires (from the app bundle)
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; └─ view model pkg/appvm over appcore: sign-in, tenant choice, session
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; │ Unix socket (JSON), 0660 root:admin
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; ▼
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; claimward-helper (root LaunchDaemon)
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; enrolls with the server, wireguard-go: utunN, route pushes&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;La aplicación es un único proceso sin privilegios que posee todo el estado. La entrada
+(la URL del servidor) es el campo de texto del sistema, con su
+método de entrada y su corrector ortográfico; las elecciones de proveedor e inquilino son
+menús emergentes. El &lt;a href="https://claimward.github.io/docs/v0.9.4/es/components/helper/"&gt;helper&lt;/a&gt; se registra en el
+servidor y gestiona el túnel. Cerrar la ventana la oculta: la aplicación sigue en
+marcha en el icono de la barra de menús y se cierra con su elemento &lt;strong&gt;Quit&lt;/strong&gt;. Hacer clic en el icono de la aplicación en el
+Dock vuelve a mostrar la ventana oculta.&lt;/p&gt;
+&lt;p&gt;La ventana se abre a 800 x 480 puntos (el tamaño del gestor de macOS de WireGuard).
+La barra lateral &lt;strong&gt;Servers&lt;/strong&gt; a la izquierda lista los servidores, cada uno con su logo (una
+marca neutra si no tiene), su nombre y su estado; &lt;strong&gt;+&lt;/strong&gt;, &lt;strong&gt;−&lt;/strong&gt; y un engranaje
+están bajo la lista. Varios servidores pueden estar conectados a la vez, y cada fila
+muestra su propio estado.&lt;/p&gt;
+&lt;p&gt;El panel de detalle a la derecha es una tabla clave/valor con títulos de sección, a la
+manera del panel de túnel de WireGuard. Oculta todos los campos vacíos salvo &lt;strong&gt;Status&lt;/strong&gt;
+y se actualiza cada segundo. &lt;strong&gt;Server&lt;/strong&gt; contiene el nombre y el logo, la URL, el
+proveedor de identidad y la identidad con la sesión iniciada, el inquilino, si el servidor
+es &lt;em&gt;exclusivo&lt;/em&gt;, y si el helper lo ha aprobado. &lt;strong&gt;Status&lt;/strong&gt; tiene un icono y los botones
+&lt;strong&gt;Connect&lt;/strong&gt; / &lt;strong&gt;Disconnect&lt;/strong&gt;. &lt;strong&gt;Interface&lt;/strong&gt; contiene el estado, la dirección, los servidores DNS, la MTU y
+la caducidad de la concesión en tiempo relativo. &lt;strong&gt;Peer&lt;/strong&gt; contiene el endpoint, las IP permitidas,
+el último handshake como «12 s ago» y la transferencia como
+«3.50 MiB received, 900 B sent» (requiere el cliente v0.12.0); cada sección se oculta
+mientras está vacía. &lt;strong&gt;Edit&lt;/strong&gt; está abajo a la derecha. Cuando el
+servidor lista varios proveedores de identidad, el inicio de sesión muestra un botón por proveedor.&lt;/p&gt;
+&lt;p&gt;Cada botón lleva un icono Tabler
+(&lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets/tabler-icons&lt;/a&gt;, MIT), y los logos de los
+servidores los dibuja el widget de logo SVG del toolkit. A diferencia de las filas de
+WireGuard, que truncan, todo texto más ancho que su caja &lt;strong&gt;se ajusta en varias líneas&lt;/strong&gt;:
+URL, identidades, rutas, motivos de rechazo y el registro de conexión. Las filas crecen
+para contener sus líneas, y el panel de detalle se desplaza cuando es más alto que la
+ventana de 800 x 480, de modo que nada se corta.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;+&lt;/strong&gt; abre una ventana propia con solo un campo de URL. &lt;strong&gt;Next&lt;/strong&gt; pide al servidor
+su documento de descubrimiento público y muestra una vista previa de su nombre, su logo,
+sus proveedores y si es exclusivo; la persona confirma antes de añadir el servidor,
+y a un servidor que no responde como un servidor Claimward se le avisa en palabras
+sencillas. El engranaje (o &lt;strong&gt;Edit&lt;/strong&gt;) abre la misma ventana sobre el servidor seleccionado,
+rellenada de antemano, y puede cambiar su proveedor de identidad; está desactivado, con el
+motivo en su etiqueta de accesibilidad, mientras no haya ningún servidor seleccionado.
+Esta ventana &lt;strong&gt;Server&lt;/strong&gt; se abre tan alta como la tarjeta que muestra y la sigue, sin
+banda vacía bajo los botones; un banner con la marca de Claimward la titula
+«Add a server», o «Edit server» al editar.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Connect&lt;/strong&gt; en un servidor que el helper no ha aprobado pide a macOS la autorización de
+un administrador, indicando el host del servidor, y después aprueba el servidor y se conecta
+(véase &lt;a href="https://claimward.github.io/docs/v0.9.4/es/components/helper/"&gt;aprobación del servidor&lt;/a&gt;).
+Una denegación se muestra como tal. &lt;strong&gt;−&lt;/strong&gt; ofrece revocar la aprobación junto con la
+eliminación. Un servidor &lt;em&gt;exclusivo&lt;/em&gt;, o una conexión que bloquea a las demás, desactiva
+&lt;strong&gt;Connect&lt;/strong&gt; e indica el motivo, por ejemplo «Alpha is connected and exclusive».&lt;/p&gt;
+&lt;h2 data-hextra-search-id="build"&gt;Compilación&lt;span class="hx:absolute hx:-mt-20" id="build"&gt;&lt;/span&gt;
+&lt;a href="#build" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Con &lt;a href="https://taskfile.dev" target="_blank" rel="noopener"&gt;go-task&lt;/a&gt;:&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;task config:init &lt;span class="c1"&gt;# a starter config.json (local Dex)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;task install-helper &lt;span class="nv"&gt;SERVER&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;https://vpn.example.org &lt;span class="c1"&gt;# build and install the helper (sudo)&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;task start:bundle &lt;span class="c1"&gt;# build Claimward.app and open it&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Ejecute el bundle en lugar del binario suelto: las notificaciones se rechazan a un
+proceso que no está en un bundle de aplicación, así que con un binario suelto la caída
+del túnel solo llega al registro. A mano (ya sin cadena Node):&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nv"&gt;CGO_ENABLED&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="m"&gt;1&lt;/span&gt; go build -o bin/claimward-app ./cmd/claimward-app
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="nv"&gt;CGO_ENABLED&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="m"&gt;0&lt;/span&gt; go build -o bin/claimward-helper ./cmd/claimward-helper&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="configure"&gt;Configuración&lt;span class="hx:absolute hx:-mt-20" id="configure"&gt;&lt;/span&gt;
+&lt;a href="#configure" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;No hay que escribir nada a mano: &lt;strong&gt;+&lt;/strong&gt; añade un servidor por su URL. La aplicación guarda
+la lista en &lt;code&gt;~/Library/Application Support/Claimward/config.json&lt;/code&gt; (aplicación v0.10.0
+y posteriores, cliente v0.11.0; el formato se describe en la página del cliente):&lt;/p&gt;
+&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-json" data-lang="json"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;version&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;2&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="nt"&gt;&amp;#34;servers&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="nt"&gt;&amp;#34;url&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;&amp;#34;https://vpn.example.com&amp;#34;&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt; &lt;span class="p"&gt;]&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;Solo se configura la URL del servidor; los proveedores vienen del servidor. Con GitHub
+y go-authn, al hacer clic en &lt;strong&gt;Connect&lt;/strong&gt; se muestra un código que se debe introducir en
+la página indicada; con OIDC el navegador abre la página de inicio de sesión del
+proveedor. Las compilaciones anteriores (cliente v0.9.0 y anteriores) leían
+&lt;code&gt;server_url&lt;/code&gt;, &lt;code&gt;provider&lt;/code&gt;, &lt;code&gt;github_client_id&lt;/code&gt;, &lt;code&gt;oidc_issuer&lt;/code&gt; y &lt;code&gt;oidc_client_id&lt;/code&gt;; un archivo
+con ese formato se migra una vez, en el primer arranque, y su sesión la adopta el
+servidor correspondiente.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="installer"&gt;Instalar con el instalador gráfico&lt;span class="hx:absolute hx:-mt-20" id="installer"&gt;&lt;/span&gt;
+&lt;a href="#installer" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt; está adjunto a la versión v0.13.3
+(&lt;a href="https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.3/Claimward-Installer.dmg" target="_blank" rel="noopener"&gt;descargar la v0.13.3&lt;/a&gt;).
+Desde la v0.13.2, la CI lo compila en cada versión, lo sella (commit, árbol de
+trabajo limpio, SHA-256 del DMG) y verifica el sello antes de adjuntarlo; las
+versiones v0.13.0 y v0.13.1 lo recibieron a mano. La v0.13.3 refuerza la comprobación
+de limpieza del árbol de trabajo en la compilación: ahora decide «limpio» a
+partir del contenido de los archivos, no de datos de stat en caché, y no
+ejecuta ningún filtro, hook ni fsmonitor definido en la configuración del
+repositorio. El DMG contiene &lt;code&gt;Claimward.app&lt;/code&gt; y &lt;code&gt;Claimward Installer.app&lt;/code&gt;, que recorre los pasos
+Introducción, Destino, Instalación y Resumen, como el Instalador del sistema.&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Verifique la descarga.&lt;/strong&gt; El DMG &lt;strong&gt;no está firmado con un Developer ID ni
+notarizado&lt;/strong&gt; (uso interno): nada más que usted lo autentica. Ejecute
+&lt;code&gt;shasum -a 256 ~/Downloads/Claimward-Installer.dmg&lt;/code&gt;: el resultado debe ser
+igual al hash que GitHub muestra para el archivo en la página de la versión,
+que para la v0.13.3 es
+&lt;code&gt;7cd9b17d74ed11a75aa5c59193dfeb95f15913067bc3f2c14c18d3551ae260ca&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Abra el DMG y luego &lt;code&gt;Claimward Installer&lt;/code&gt;.&lt;/strong&gt; macOS bloquea el primer
+arranque. Intente abrirlo una vez, vaya a System Settings &amp;gt; Privacy &amp;amp;
+Security &amp;gt; Security y pulse &lt;strong&gt;Open Anyway&lt;/strong&gt; (rótulos citados en inglés, como en
+la guía de Apple; según Apple, el botón sigue disponible alrededor de una
+hora tras el intento; macOS pide entonces su contraseña de inicio de sesión).
+Hágalo solo con un archivo cuyo hash coincidió. No desactive Gatekeeper. Los
+pasos de Apple están en
+&lt;a href="https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac" target="_blank" rel="noopener"&gt;Open a Mac app from an unknown developer&lt;/a&gt; (en inglés).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Destino:&lt;/strong&gt; &lt;code&gt;/Applications&lt;/code&gt; (por defecto, para todos los usuarios),
+&lt;code&gt;~/Applications&lt;/code&gt; (solo se ofrece si ya existe), o cualquier otra carpeta cuya
+ruta completa escriba (debe existir ya, y ningún tramo de la ruta puede ser
+un enlace simbólico).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Install&lt;/strong&gt; pide la autorización de un administrador (el cuadro de diálogo del
+sistema, con Touch ID o su contraseña). Para &lt;code&gt;/Applications&lt;/code&gt;, el paso
+privilegiado copia &lt;code&gt;Claimward.app&lt;/code&gt; e instala el helper. Para cualquier otra
+carpeta, la aplicación se copia primero sin privilegios y solo después la
+autorización instala el helper: si cancela el cuadro de diálogo, o el helper
+se rechaza, la aplicación queda en esa carpeta y el helper no se instala. El
+éxito solo se anuncia cuando el helper responde en su socket. Sea cual sea el
+destino, el propio helper va siempre a
+&lt;code&gt;/Library/PrivilegedHelperTools/claimward-helper&lt;/code&gt; (&lt;code&gt;root:wheel&lt;/code&gt;), nunca a una
+carpeta donde un usuario pueda escribir. Volver a ejecutar el instalador
+actualiza en el sitio.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;&lt;strong&gt;En qué confía el instalador.&lt;/strong&gt; Un SHA-256 del helper se integra en el
+instalador al compilarlo; el de &lt;code&gt;helper.json&lt;/code&gt; solo si la compilación define
+&lt;code&gt;SERVERS=&lt;/code&gt;. Como root, el instalador copia los archivos fijados a una carpeta en
+la que solo root puede entrar, calcula el hash de esa copia e instala
+únicamente a partir de ella. Un helper que no coincide con su hash se &lt;strong&gt;rechaza
+con un error y el helper no se instala&lt;/strong&gt;; lo mismo ocurre con un &lt;code&gt;helper.json&lt;/code&gt;
+ausente cuando su hash está fijado. La aplicación en sí no está fijada, y un
+&lt;code&gt;helper.json&lt;/code&gt; existente se conserva al actualizar. Esta fijación protege el
+helper frente a un archivo sustituido dentro del paquete; &lt;strong&gt;no&lt;/strong&gt; autentica la
+descarga. Un instalador sustituido antes de ejecutarlo lleva su propio hash y no
+es detectable, de ahí la verificación anterior.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Desinstalación.&lt;/strong&gt; Vuelva a abrir el instalador y elija &lt;strong&gt;Uninstall from this
+destination&lt;/strong&gt;: elimina el helper, el LaunchDaemon, el socket y la aplicación de
+ese destino (para una carpeta propia, solo el &lt;code&gt;Claimward.app&lt;/code&gt; de esa carpeta;
+&lt;code&gt;/Applications&lt;/code&gt; nunca se toca). Para eliminar solo el helper a mano, ejecute
+&lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt; desde el repositorio: descarga el daemon y
+borra el plist, el binario del helper y el directorio del socket. En ambos casos
+quedan dos archivos: los servidores aprobados en
+&lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt; y el registro
+&lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;. Bórrelos con &lt;code&gt;sudo rm&lt;/code&gt; si lo desea.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="install-the-helper-and-run"&gt;Instalar el helper y ejecutar&lt;span class="hx:absolute hx:-mt-20" id="install-the-helper-and-run"&gt;&lt;/span&gt;
+&lt;a href="#install-the-helper-and-run" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;div class="hextra-code-block hx:relative hx:mt-6 hx:first:mt-0 hx:group/code"&gt;
+&lt;div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" class="chroma"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;sudo ./scripts/install-helper.sh https://vpn.example.org &lt;span class="c1"&gt;# more servers may follow&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span class="line"&gt;&lt;span class="cl"&gt;open dist/Claimward.app &lt;span class="c1"&gt;# then click Connect&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="hextra-code-copy-btn-container hx:opacity-0 hx:transition hx:group-hover/code:opacity-100 hx:flex hx:gap-1 hx:absolute hx:m-[11px] hx:right-0 hx:top-0"&gt;
+&lt;button
+class="hextra-code-copy-btn hx:group/copybtn hx:cursor-pointer hx:transition-all hx:active:opacity-50 hx:bg-primary-700/5 hx:border hx:border-black/5 hx:text-gray-600 hx:hover:text-gray-900 hx:rounded-md hx:p-1.5 hx:dark:bg-primary-300/10 hx:dark:border-white/10 hx:dark:text-gray-400 hx:dark:hover:text-gray-50"
+title="Copiar código"
+aria-label="Copiar código"
+data-copied-label="¡Copiado!"
+&gt;
+&lt;div class="hextra-copy-icon hx:group-[.copied]/copybtn:hidden hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;div class="hextra-success-icon hx:hidden hx:group-[.copied]/copybtn:block hx:pointer-events-none hx:h-4 hx:w-4"&gt;&lt;/div&gt;
+&lt;/button&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;p&gt;El instalador copia el helper en &lt;code&gt;/Library/PrivilegedHelperTools/&lt;/code&gt;, escribe
+&lt;code&gt;/Library/Application Support/Claimward/helper.json&lt;/code&gt; (propiedad de root, modo &lt;code&gt;0644&lt;/code&gt;)
+con los servidores indicados, y carga el LaunchDaemon &lt;code&gt;com.claimward.helper&lt;/code&gt;.
+El socket del helper es &lt;code&gt;/var/db/claimward-helper/helper.sock&lt;/code&gt;, &lt;code&gt;0660&lt;/code&gt;,
+&lt;code&gt;root:admin&lt;/code&gt;; registra en &lt;code&gt;/var/log/claimward-helper.log&lt;/code&gt;.
+&lt;code&gt;sudo ./scripts/uninstall-helper.sh&lt;/code&gt; lo elimina.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="tenants"&gt;Inquilinos&lt;span class="hx:absolute hx:-mt-20" id="tenants"&gt;&lt;/span&gt;
+&lt;a href="#tenants" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Una persona que pertenece a varios inquilinos elige uno en el menú emergente &lt;strong&gt;Tenant&lt;/strong&gt; del panel de detalle,
+que los lista en cuanto el servidor los ha ofrecido; &lt;strong&gt;Refresh&lt;/strong&gt; vuelve a pedirlos. La
+elección se mantiene durante la sesión; un nuevo inicio de sesión la olvida. Un &lt;strong&gt;Connect&lt;/strong&gt; desde la
+barra de menús que el servidor rechaza a falta de elección abre la ventana.&lt;/p&gt;
+&lt;h2 data-hextra-search-id="release"&gt;Publicación&lt;span class="hx:absolute hx:-mt-20" id="release"&gt;&lt;/span&gt;
+&lt;a href="#release" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;.github/workflows/release.yml&lt;/code&gt; compila &lt;code&gt;Claimward.dmg&lt;/code&gt; con las etiquetas &lt;code&gt;v*&lt;/code&gt; y
+lo adjunta a la versión publicada. Cuando los secretos de firma están definidos, firma la aplicación
+con un Developer ID y notariza y grapa (staple) el DMG; sin ellos recurre
+a una firma ad hoc, que Gatekeeper bloquea en un DMG descargado. El
+repositorio no contiene secretos de firma, por lo que los DMG publicados &lt;strong&gt;no
+están firmados con un Developer ID ni notarizados&lt;/strong&gt;. El DMG contiene la
+aplicación (con el binario del helper dentro); el helper se instala como se ha
+descrito más arriba. El instalador gráfico es un segundo DMG,
+&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt;, también sin firmar. La CI lo compila y lo
+adjunta desde la v0.13.2 (se adjuntó a mano a las versiones v0.13.0 y v0.13.1). Véase
+&lt;a href="#installer"&gt;el instalador&lt;/a&gt;.&lt;/p&gt;
+&lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-blue-200 hx:bg-blue-100 hx:text-blue-900 hx:dark:border-blue-200/30 hx:dark:bg-blue-900/30 hx:dark:text-blue-200"&gt;
+&lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/&gt;&lt;/svg&gt;&lt;/div&gt;
+&lt;div class="hx:w-full hx:min-w-0 hx:leading-7"&gt;
+&lt;div class="hx:mt-6 hx:leading-7 hx:first:mt-0"&gt;&lt;strong&gt;Pendiente:&lt;/strong&gt; el helper instalado con SMJobBless, una versión firmada con un
+Developer ID, y el DNS aplicado en macOS.&lt;/div&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2 data-hextra-search-id="sesión-y-servidores"&gt;Sesión y servidores&lt;span class="hx:absolute hx:-mt-20" id="sesión-y-servidores"&gt;&lt;/span&gt;
+&lt;a href="#sesi%c3%b3n-y-servidores" class="subheading-anchor" aria-label="Enlace permanente a esta sección"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;La sesión (tokens y la clave WireGuard del dispositivo) vive en &lt;code&gt;session.enc&lt;/code&gt;, sellada
+con AES-GCM; la clave se guarda en el &lt;strong&gt;Keychain&lt;/strong&gt; de inicio de sesión. Nunca se escribe
+en claro en el disco y no hay alternativa en texto claro: si el Keychain está bloqueado o
+no disponible (cliente v0.5.0 y posteriores), el inicio de sesión falla con un error que
+lo indica. Un &lt;code&gt;session.json&lt;/code&gt; &lt;code&gt;0600&lt;/code&gt; de una versión anterior se traslada al almacén en el
+primer arranque, o se elimina si eso falla.&lt;/p&gt;
+&lt;p&gt;La MTU del túnel es la &lt;code&gt;mtu&lt;/code&gt; del servidor, reducida para caber en la ruta hacia
+el servidor (la MTU de la interfaz hacia su endpoint, menos 60 en IPv4 u 80 en
+IPv6) y nunca inferior a 1280 (cliente v0.6.0, &lt;code&gt;pkg/pathmtu&lt;/code&gt;).&lt;/p&gt;
+&lt;p&gt;El servidor debe ser una URL &lt;strong&gt;https&lt;/strong&gt;. Desde v0.7.0 ya no hay API de interfaz en
+loopback ni token de lanzamiento: la ventana y la lógica comparten un único proceso.&lt;/p&gt;</description></item></channel></rss>
