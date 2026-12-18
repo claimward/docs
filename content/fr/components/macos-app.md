@@ -7,7 +7,7 @@ tags: [macos, application, helper, go-widgets]
 ---
 
 [`claimward-vpn-app-osx`](https://github.com/claimward/claimward-vpn-app-osx)
-**v0.13.1** est une application native écrite en Go : une fenêtre et une icône de la
+**v0.13.3** est une application native écrite en Go : une fenêtre et une icône de la
 barre des menus, dessinées par [go-widgets](https://github.com/go-widgets), avec les
 `NSTextField` et `NSPopUpButton` du système pour les saisies. Il n'y a ni webview, ni
 serveur web local, ni JavaScript (avant v0.7.0, la fenêtre était une page Svelte dans
@@ -125,10 +125,15 @@ une fois, au premier démarrage, et sa session est reprise par le serveur corres
 
 ## Installer avec l'installateur graphique {#installer}
 
-`Claimward-Installer.dmg` est joint à la version v0.13.1
-([télécharger la v0.13.1](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.1/Claimward-Installer.dmg)).
-Il a été joint à la main aux versions v0.13.0 et v0.13.1 ; la CI ne le construit
-pas encore. Il contient `Claimward.app` et `Claimward Installer.app`, qui déroule
+`Claimward-Installer.dmg` est joint à la version v0.13.3
+([télécharger la v0.13.3](https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.3/Claimward-Installer.dmg)).
+Depuis la v0.13.2, la CI le construit à chaque version, l'estampille (commit,
+arbre de travail propre, SHA-256 du DMG) et vérifie l'estampille avant de le
+joindre ; les versions v0.13.0 et v0.13.1 l'avaient reçu à la main. La v0.13.3 durcit
+la vérification de propreté de l'arbre de travail à la construction : elle
+décide désormais « propre » d'après le contenu des fichiers, et non d'après des
+données de stat en cache, et n'exécute aucun filtre, hook ou fsmonitor défini
+dans la configuration du dépôt. Le DMG contient `Claimward.app` et `Claimward Installer.app`, qui déroule
 les étapes Introduction, Destination, Installation et Résumé, comme l'Installateur
 du système.
 
@@ -137,8 +142,8 @@ du système.
    l'authenticité. Lancez
    `shasum -a 256 ~/Downloads/Claimward-Installer.dmg` : le résultat doit être
    égal à l'empreinte que GitHub affiche pour le fichier sur la page de la
-   version, soit, pour la v0.13.1,
-   `c516211e4aacf4ba5c5853aa4e5c725765cc3d3e86a036b439089fc7deb4a7d0`.
+   version, soit, pour la v0.13.3,
+   `7cd9b17d74ed11a75aa5c59193dfeb95f15913067bc3f2c14c18d3551ae260ca`.
 2. **Ouvrez le DMG, puis `Claimward Installer`.** macOS bloque le premier
    lancement. Essayez de l'ouvrir une fois, puis allez dans System Settings >
    Privacy & Security > Security et cliquez sur **Open Anyway** (intitulés
@@ -218,8 +223,8 @@ dépôt ne contient aucun secret de signature, si bien que les DMG publiés ne s
 **ni signés avec un Developer ID, ni notarisés**. Le DMG contient l'application
 (avec le binaire du helper à l'intérieur) ; le helper s'installe comme
 ci-dessus. L'installateur graphique est un second DMG,
-`Claimward-Installer.dmg`, lui aussi non signé. La CI ne le construit pas
-encore : il a été joint à la main aux versions v0.13.0 et v0.13.1. Voir
+`Claimward-Installer.dmg`, lui aussi non signé. La CI le construit et le
+joint depuis la v0.13.2 (il avait été joint à la main aux versions v0.13.0 et v0.13.1). Voir
 [l'installateur](#installer).
 
 {{< callout type="info" >}}
