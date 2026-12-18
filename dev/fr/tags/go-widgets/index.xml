@@ -1,6 +1,6 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Claimward – Go-Widgets</title><link>https://claimward.github.io/docs/dev/fr/tags/go-widgets/</link><description>Recent content in Go-Widgets on Claimward</description><generator>Hugo -- gohugo.io</generator><language>fr</language><atom:link href="https://claimward.github.io/docs/dev/fr/tags/go-widgets/index.xml" rel="self" type="application/rss+xml"/><item><title>Application macOS</title><link>https://claimward.github.io/docs/dev/fr/components/macos-app/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://claimward.github.io/docs/dev/fr/components/macos-app/</guid><description>
 &lt;p&gt;&lt;a href="https://github.com/claimward/claimward-vpn-app-osx" target="_blank" rel="noopener"&gt;&lt;code&gt;claimward-vpn-app-osx&lt;/code&gt;&lt;/a&gt;
-&lt;strong&gt;v0.13.1&lt;/strong&gt; est une application native écrite en Go : une fenêtre et une icône de la
+&lt;strong&gt;v0.13.3&lt;/strong&gt; est une application native écrite en Go : une fenêtre et une icône de la
 barre des menus, dessinées par &lt;a href="https://github.com/go-widgets" target="_blank" rel="noopener"&gt;go-widgets&lt;/a&gt;, avec les
 &lt;code&gt;NSTextField&lt;/code&gt; et &lt;code&gt;NSPopUpButton&lt;/code&gt; du système pour les saisies. Il n&amp;rsquo;y a ni webview, ni
 serveur web local, ni JavaScript (avant v0.7.0, la fenêtre était une page Svelte dans
@@ -139,10 +139,15 @@ versions plus anciennes (client v0.9.0 et antérieur) lisaient &lt;code&gt;serve
 &lt;code&gt;github_client_id&lt;/code&gt;, &lt;code&gt;oidc_issuer&lt;/code&gt; et &lt;code&gt;oidc_client_id&lt;/code&gt; ; un fichier de ce format est migré
 une fois, au premier démarrage, et sa session est reprise par le serveur correspondant.&lt;/p&gt;
 &lt;h2 data-hextra-search-id="installer"&gt;Installer avec l&amp;rsquo;installateur graphique&lt;span class="hx:absolute hx:-mt-20" id="installer"&gt;&lt;/span&gt;
-&lt;a href="#installer" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt; est joint à la version v0.13.1
-(&lt;a href="https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.1/Claimward-Installer.dmg" target="_blank" rel="noopener"&gt;télécharger la v0.13.1&lt;/a&gt;).
-Il a été joint à la main aux versions v0.13.0 et v0.13.1 ; la CI ne le construit
-pas encore. Il contient &lt;code&gt;Claimward.app&lt;/code&gt; et &lt;code&gt;Claimward Installer.app&lt;/code&gt;, qui déroule
+&lt;a href="#installer" class="subheading-anchor" aria-label="Lien permanent vers cette section"&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt; est joint à la version v0.13.3
+(&lt;a href="https://github.com/claimward/claimward-vpn-app-osx/releases/download/v0.13.3/Claimward-Installer.dmg" target="_blank" rel="noopener"&gt;télécharger la v0.13.3&lt;/a&gt;).
+Depuis la v0.13.2, la CI le construit à chaque version, l&amp;rsquo;estampille (commit,
+arbre de travail propre, SHA-256 du DMG) et vérifie l&amp;rsquo;estampille avant de le
+joindre ; les versions v0.13.0 et v0.13.1 l&amp;rsquo;avaient reçu à la main. La v0.13.3 durcit
+la vérification de propreté de l&amp;rsquo;arbre de travail à la construction : elle
+décide désormais « propre » d&amp;rsquo;après le contenu des fichiers, et non d&amp;rsquo;après des
+données de stat en cache, et n&amp;rsquo;exécute aucun filtre, hook ou fsmonitor défini
+dans la configuration du dépôt. Le DMG contient &lt;code&gt;Claimward.app&lt;/code&gt; et &lt;code&gt;Claimward Installer.app&lt;/code&gt;, qui déroule
 les étapes Introduction, Destination, Installation et Résumé, comme l&amp;rsquo;Installateur
 du système.&lt;/p&gt;
 &lt;ol&gt;
@@ -151,8 +156,8 @@ ni notarisé&lt;/strong&gt; (usage interne) : rien d&amp;rsquo;autre que vous n&
 l&amp;rsquo;authenticité. Lancez
 &lt;code&gt;shasum -a 256 ~/Downloads/Claimward-Installer.dmg&lt;/code&gt; : le résultat doit être
 égal à l&amp;rsquo;empreinte que GitHub affiche pour le fichier sur la page de la
-version, soit, pour la v0.13.1,
-&lt;code&gt;c516211e4aacf4ba5c5853aa4e5c725765cc3d3e86a036b439089fc7deb4a7d0&lt;/code&gt;.&lt;/li&gt;
+version, soit, pour la v0.13.3,
+&lt;code&gt;7cd9b17d74ed11a75aa5c59193dfeb95f15913067bc3f2c14c18d3551ae260ca&lt;/code&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Ouvrez le DMG, puis &lt;code&gt;Claimward Installer&lt;/code&gt;.&lt;/strong&gt; macOS bloque le premier
 lancement. Essayez de l&amp;rsquo;ouvrir une fois, puis allez dans System Settings &amp;gt;
 Privacy &amp;amp; Security &amp;gt; Security et cliquez sur &lt;strong&gt;Open Anyway&lt;/strong&gt; (intitulés
@@ -234,8 +239,8 @@ dépôt ne contient aucun secret de signature, si bien que les DMG publiés ne s
 &lt;strong&gt;ni signés avec un Developer ID, ni notarisés&lt;/strong&gt;. Le DMG contient l&amp;rsquo;application
 (avec le binaire du helper à l&amp;rsquo;intérieur) ; le helper s&amp;rsquo;installe comme
 ci-dessus. L&amp;rsquo;installateur graphique est un second DMG,
-&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt;, lui aussi non signé. La CI ne le construit pas
-encore : il a été joint à la main aux versions v0.13.0 et v0.13.1. Voir
+&lt;code&gt;Claimward-Installer.dmg&lt;/code&gt;, lui aussi non signé. La CI le construit et le
+joint depuis la v0.13.2 (il avait été joint à la main aux versions v0.13.0 et v0.13.1). Voir
 &lt;a href="#installer"&gt;l&amp;rsquo;installateur&lt;/a&gt;.&lt;/p&gt;
 &lt;div class="hx:overflow-x-auto hx:mt-6 hx:flex hx:rounded-lg hx:border hx:py-2 hx:ltr:pr-4 hx:rtl:pl-4 hx:contrast-more:border-current hx:contrast-more:dark:border-current hx:border-blue-200 hx:bg-blue-100 hx:text-blue-900 hx:dark:border-blue-200/30 hx:dark:bg-blue-900/30 hx:dark:text-blue-200"&gt;
 &lt;div class="hx:ltr:pl-3 hx:ltr:pr-2 hx:rtl:pr-3 hx:rtl:pl-2"&gt;&lt;svg height=1.2em class="hx:inline-block hx:align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/&gt;&lt;/svg&gt;&lt;/div&gt;
